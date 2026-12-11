@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cube Crew</title>
+<style>
+  :root { --ink:#292633; --panel:#fffaf0; --purple:#7764a8; --cream:#f4e9d2; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,Segoe UI,sans-serif; color:var(--ink); background:#dce8e5; }
+  button { font:inherit; cursor:pointer; border:0; border-radius:12px; padding:10px 15px; background:var(--purple); color:white; font-weight:700; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .screen { min-height:100vh; display:none; padding:24px; }
+  .screen.active { display:flex; align-items:center; justify-content:center; }
+  .panel { width:min(900px,100%); background:var(--panel); border:3px solid #d5c7a8; border-radius:22px; padding:24px; box-shadow:0 12px 30px #33445522; }
+  h1,h2,h3,p { margin-top:0; }
+  .muted { color:#6f6a70; }
+  .choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin:20px 0; }
+  .choice { background:#fff; border:2px solid #ded6c8; border-radius:16px; padding:18px; text-align:left; color:var(--ink); }
+  .choice.selected { border:3px solid var(--purple); background:#f3effb; }
+  .cube { width:76px; height:76px; border-radius:13px; margin:4px auto 16px; box-shadow:inset -8px -8px 0 #00000012, inset 5px 5px 0 #ffffff55; }
+  .nexxil { background:#d5d6d7; } .snicker { background:#80502f; }
+  .choco { background:#80502f; position:relative; }
+  .choco:after { content:""; position:absolute; width:24px; height:9px; background:#f2df9b; top:8px; right:8px; border-radius:8px; }
+  .monarch { background:#438bd0; } .neo { background:#f4b6d4; } .pancake { background:#c99b62; } .cherry { background:#ee858d; } .mdpie { background:#80502f; border:4px solid #9edcf4; box-shadow:inset -7px -7px 0 #00000012; } .citrix { background:#c9ed45; border:3px solid #a5c92d; } .snowy { background:#b8e5f5; border:3px solid #8fcce5; } .poppy { background:linear-gradient(135deg,#a9e4f5 0%,#f5b9d7 100%); border:3px solid #c4c9ec; } .poppyPlayer { background:linear-gradient(135deg,#a9e4f5 0%,#f5b9d7 100%) !important; } .firix { background:linear-gradient(135deg,#171717 0%,#ff8a24 100%); border:3px solid #bd5a1d; } .firixPlayer { background:linear-gradient(135deg,#171717 0%,#ff8a24 100%) !important; } .honey { background:linear-gradient(135deg,#ffe45c 0%,#f39a28 100%); border:3px solid #d98a25; } .astrix { background:linear-gradient(135deg,#c6d94a 0%,#a8bd36 58%,#39234f 58%,#241536 100%); border:3px solid #38234c; } .twisty { background:linear-gradient(135deg,#fff9c9 0%,#fff4b0 55%,#f5aaa2 100%); border:3px solid #efaaa0; } .twistyPlayer { background:linear-gradient(135deg,#fff9c9 0%,#fff4b0 55%,#f5aaa2 100%) !important; } .rottenUnit.twistySlide { transition:filter .08s linear; } .honeyPlayer { background:linear-gradient(135deg,#ffe45c 0%,#f39a28 100%) !important; } #player.firixGlow { box-shadow:0 0 9px 5px #ff9a35,0 0 22px 9px #ff6b22aa,inset -8px -8px 0 #0002,inset 5px 5px 0 #fff5; } .decoyCube { position:absolute;width:38px;height:38px;border-radius:8px;background:#80502f;border:4px solid #9edcf4;opacity:.95;z-index:3;pointer-events:none; }
+  .antsterShopkeeper { width:76px;height:76px;object-fit:contain;display:block;flex:0 0 76px; }
+  .antsterDialogueBox { display:flex;align-items:center;gap:18px;max-width:620px;width:100%; }
+  #antsterDialogueImage { width:170px;height:170px;object-fit:contain;flex:0 0 170px; }
+  .antsterSpeech { background:#fff;border:3px solid #d5c7a8;border-radius:18px;padding:18px;min-height:110px;display:flex;flex-direction:column;justify-content:space-between;flex:1; }
+  #antsterDialogueText { font-size:18px;font-weight:650;line-height:1.45; }
+  @media(max-width:520px){.antsterDialogueBox{flex-direction:column;gap:8px}#antsterDialogueImage{width:140px;height:140px;flex-basis:140px}.antsterSpeech{width:100%}}
+  .actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .secondary { background:#ded7e9; color:#352d43; }
+  #lobbyScreen { display:none; min-height:100vh; padding:22px; }
+  #lobbyScreen.active { display:block; }
+  .lobbyShell { width:min(1120px,100%); margin:0 auto; background:var(--panel); border:3px solid #d5c7a8; border-radius:22px; padding:20px; box-shadow:0 12px 30px #33445522; }
+  .lobbyTop { display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px; }
+  .lobbyGrid { display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,1.7fr);gap:18px;align-items:start; }
+  .elevatorPanel { background:#eee9f4;border:3px solid #c8bdd8;border-radius:18px;padding:18px;text-align:center;position:sticky;top:12px; }
+  .elevatorDoor { height:180px;max-width:190px;margin:12px auto;background:linear-gradient(90deg,#776b8b 0 48%,#d8d0e3 48% 52%,#776b8b 52%);border:6px solid #554b66;border-radius:12px;display:grid;place-items:center;color:white;font-weight:900;text-shadow:0 2px 4px #332; }
+  .lobbyShop { background:#f7f2e8;border:2px solid #e1d8c8;border-radius:16px;padding:14px;max-height:72vh;overflow-y:auto;overscroll-behavior:contain; }
+  .lobbyShop .shopgrid { grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); }
+  @media(max-width:760px){.lobbyGrid{grid-template-columns:1fr}.elevatorPanel{position:static}.elevatorDoor{height:110px}.lobbyShop{max-height:none}}
+  #gameScreen { display:none; padding:0; min-height:100vh; }
+  #gameScreen.active { display:block; }
+  .topbar { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px 18px; background:#fffaf0; border-bottom:2px solid #d5c7a8; flex-wrap:wrap; }
+  .stats { display:flex; gap:18px; flex-wrap:wrap; font-weight:700; }
+  #world { position:relative; height:calc(100vh - 66px); min-height:480px; overflow:hidden; background-color:#b8d4bd;
+    background-image:linear-gradient(#ffffff25 1px,transparent 1px),linear-gradient(90deg,#ffffff25 1px,transparent 1px);
+    background-size:42px 42px; }
+  #player,#rotten,.rottenUnit,#pickup { position:absolute; width:38px;height:38px;border-radius:8px; }
+  #player { z-index:3; box-shadow:inset -5px -5px #0002,inset 4px 4px #fff5; }
+  #player.antsterPlayer { background:#d5d6d7 !important; }
+  #player.antsterPlayer::after { content:''; position:absolute; left:0; right:0; bottom:-6px; height:5px; background:#8ed9ed; border-radius:2px; }
+  #player.snowfallActive { opacity:.28; box-shadow:0 0 18px 8px #e8faffaa,inset -5px -5px #0002,inset 4px 4px #fff5; }
+  #player.snowfallActive::after { content:'❄ ❅ ❄'; position:absolute; left:-13px; top:-22px; width:64px; color:#fff; font-size:17px; text-shadow:0 0 5px #6bb9df; animation:snowDrift .8s linear infinite; pointer-events:none; }
+  @keyframes snowDrift { 0%{transform:translateY(-5px);opacity:.5} 100%{transform:translateY(20px);opacity:1} }
+  #rotten,.rottenUnit { background:#6b596e; border:3px solid #453c4c; border-radius:9px; z-index:4; box-shadow:0 0 0 2px #fff9,0 3px 8px #0006; }
+  #pickup { width:20px;height:20px;background:#f5c84d;border:3px solid #d89b27;border-radius:50%;box-shadow:0 2px 0 #9b7024; }
+  #mapLayout { position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden; }
+  .mapRoom { position:absolute;background:#e7dfc8aa;border:7px solid #7d796d;border-radius:8px;box-shadow:inset 0 0 0 3px #fff8; }
+  .mapHall { position:absolute;background:#d9d1bd;border-top:6px solid #8b8577;border-bottom:6px solid #8b8577; }
+  .mapHall.vertical { border:0;border-left:6px solid #8b8577;border-right:6px solid #8b8577; }
+  .mapDoor { position:absolute;background:#b88958;border:3px solid #725239;border-radius:4px;box-shadow:inset 0 0 0 2px #f4d8a8; }
+  .mapSign { position:absolute;font-size:10px;font-weight:800;color:#645a4b;background:#fffaf0cc;padding:2px 5px;border-radius:5px; }
+  .coverObstacle { position:absolute; z-index:2.5; width:42px;height:42px; border:4px solid #665744; border-radius:7px; background:linear-gradient(135deg,#b99b70,#8b704f); box-shadow:inset -5px -5px #0002, 3px 4px 0 #0002; pointer-events:none; }
+  .coverObstacle::after { content:""; position:absolute; left:5px; right:5px; top:17px; height:4px; background:#6f583e; box-shadow:0 7px 0 #d0b28a; }
+  .machine { z-index:1; position:absolute; width:54px;height:54px;border:4px solid #655a78;border-radius:10px;background:#b9a9d3;display:grid;place-items:center;font-weight:900;color:#30283d;box-shadow:inset -5px -5px #0002; }
+  .machine.ovenMachine { background:#f3a45c;border-color:#a85a2a;color:#512d19; }
+  .machine.done { background:#a9d7a9;border-color:#4f8864;opacity:.72; }
+  .machineLabel { position:absolute;top:56px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fffaf0e8;padding:3px 6px;border-radius:6px;font-size:11px; }
+  #abilityHud { position:absolute;right:16px;bottom:112px;background:#fffaf0e8;padding:10px 13px;border-radius:12px;font-weight:700;z-index:4; }
+  #inventoryHud { position:absolute;right:14px;bottom:14px;z-index:5;display:flex;gap:7px;padding:8px;background:#fffaf0ed;border:2px solid #d5c7a8;border-radius:14px; }
+  .inventorySlot { width:58px;height:58px;border:2px dashed #9d91aa;border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#40334e;font-size:11px;padding:3px;cursor:pointer;text-align:center; }
+  .inventorySlot strong { font-size:21px;line-height:23px; }
+  .floorItem { position:absolute;width:28px;height:28px;border-radius:9px;border:2px solid #fff;display:grid;place-items:center;font-size:18px;z-index:2;box-shadow:0 2px 5px #0003;cursor:default; }
+  #staminaHud { position:absolute;left:16px;top:16px;background:#fffaf0e8;padding:7px 10px;border-radius:10px;z-index:4;font-size:12px;font-weight:700; }
+  .staminaTrack { width:130px;height:8px;background:#ddd;border-radius:8px;overflow:hidden;margin-top:4px; }
+  #staminaFill {height:100%;width:100%;background:#69a879;}
+  #abilityHud.ready { color:#326b48; }
+  #researchToast { position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:6;background:#fffaf0ed;border:2px solid #d5c7a8;border-radius:12px;padding:8px 12px;font-weight:700;display:none; }
+  .puddle { position:absolute;width:92px;height:30px;border-radius:50%;background:#f6d6e8aa;border:3px solid #e6a9c9;z-index:1;box-shadow:0 0 12px #f7c9e1;pointer-events:none; }
+  .trinketSlot { display:inline-grid;width:58px;height:58px;min-width:58px;min-height:58px;place-items:center;vertical-align:middle;background:#fff;border:2px solid #d5c7a8;border-radius:50%;padding:5px;margin:4px;overflow:hidden;cursor:pointer;box-shadow:0 2px 6px #0002; }
+  .trinketSlot img { width:100%;height:100%;object-fit:contain; }
+  .trinketSlot.empty { border-style:dashed;background:#fffaf080;color:#746b7c;font-size:11px; }
+  .trinketInfo { background:#f7f2ff;border:2px solid #d8c9ed;border-radius:12px;padding:12px;margin:10px 0;min-height:48px; }
+  .savedCombo { background:#f7f2ff;border:2px solid #d8c9ed;border-radius:12px;padding:12px;margin:12px 0; }
+  .savedComboImages { display:flex;gap:10px;align-items:center;margin:9px 0; }
+  .savedComboImages img { width:52px;height:52px;object-fit:contain;background:white;border:1px solid #ddd2e8;border-radius:10px;padding:4px; }
+  .savedComboEmpty { color:#746b7c;font-size:13px;padding:8px 0; }
+  .trinketInfo small { display:block;color:#6f6479;margin-top:4px; }
+  .trinketName { cursor:pointer; }
+  .trinketName:hover { text-decoration:underline; }
+  .accountHint {font-size:13px;color:#6f6a70;line-height:1.45;}
+  #trinketHud { position:absolute;left:16px;bottom:16px;z-index:5;display:flex;gap:7px;align-items:center; }
+  .trinketHudSlot { width:54px;height:54px;border:2px solid #d5c7a8;border-radius:50%;background:#fffaf0ed;display:grid;place-items:center;overflow:hidden;padding:5px;box-shadow:0 2px 6px #0002; }
+  .trinketHudSlot img { width:100%;height:100%;object-fit:contain; }
+  .trinketHudSlot.empty { border-style:dashed;background:#fffaf080; }
+  .hudnote { position:absolute;left:145px;bottom:16px;background:#fffaf0e8;padding:10px 13px;border-radius:12px;font-size:14px;max-width:min(310px,calc(100% - 165px)); }
+  @media (max-width:520px) { .trinketHudSlot { width:44px;height:44px; } #trinketHud { left:10px;gap:5px; } .hudnote { left:112px;max-width:calc(100% - 125px);font-size:12px;padding:8px; } }
+  .extractHud { position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(360px,80%);background:#fffaf0ed;padding:12px;border-radius:14px;display:none;text-align:center;z-index:4;box-shadow:0 4px 14px #0002; }
+  .progressTrack { height:13px;background:#ded8cc;border-radius:20px;overflow:hidden;margin:8px 0; }
+  .progressFill { height:100%;width:0%;background:#69a879;transition:width .08s linear; }
+  .skillTrack { position:relative;height:18px;background:#d9d4dc;border-radius:20px;margin:12px 0;overflow:hidden;border:1px solid #aaa; }
+  .skillZone { position:absolute;left:42%;width:16%;height:100%;background:#77c98b; }
+  .skillNeedle { position:absolute;left:0;width:5px;height:100%;background:#40334e; }
+  .collectionItem { display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #e1d8c8;border-radius:14px;padding:12px;margin:10px 0; }
+  .collectionItem .cube { width:48px;height:48px;margin:0;flex:none; }
+  .collectionItem button { margin-left:auto; }
+  .collectionItem.equipped { border-color:#7764a8;background:#f3effb; }
+  .modalback { position:fixed;inset:0;background:#16132188;display:none;align-items:center;justify-content:center;padding:18px;z-index:10; }
+  .modalback.show { display:flex; }
+  .modal { background:var(--panel);padding:20px;border-radius:20px;max-width:460px;width:100%;max-height:calc(100dvh - 28px);overflow-y:auto;border:3px solid #d5c7a8; }
+  .shopgrid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin:12px 0; }
+  .shopcard .actions { flex-wrap:wrap; }
+  .shopcard button { max-width:100%;white-space:normal; }
+  @media(max-width:600px){.shopgrid{grid-template-columns:1fr}}
+  .shopcard { background:white;border:2px solid #e1d8c8;border-radius:16px;padding:16px; }
+  .shopcard .cube { width:60px;height:60px; }
+  .takara { background:linear-gradient(135deg,#650b16 0%,#ef2929 100%); border:3px solid #a51d28; }
+  .takaraPlayer { background:linear-gradient(135deg,#650b16 0%,#ef2929 100%) !important; }
+  .rottenRadius { position:absolute;width:550px;height:550px;border:2px dashed #f06b62;border-radius:50%;background:#f06b6210;pointer-events:none;z-index:1;display:none;box-sizing:border-box; }
+  .tag { display:inline-block;padding:4px 9px;background:#eee8f5;border-radius:20px;font-size:12px;font-weight:800;margin-bottom:8px; }
+  @media(max-width:600px){ .screen{padding:12px}.panel{padding:18px} .topbar{font-size:14px} }
+</style>
+</head>
+<body>
+
+<section id="loginScreen" class="screen active">
+  <div class="panel" style="max-width:520px">
+    <h1>Cube Crew</h1><h2>Log in or create an account</h2>
+    <p class="muted">Make a local profile to save your cupcakes, characters, floors, research, items, and trinkets.</p>
+    <label for="accountName"><b>Username</b></label><input id="accountName" autocomplete="username" maxlength="24" style="display:block;width:100%;padding:12px;border:2px solid #ded6c8;border-radius:10px;margin:6px 0 12px">
+    <label for="accountPassword"><b>Password</b></label><input id="accountPassword" type="password" autocomplete="current-password" maxlength="64" style="display:block;width:100%;padding:12px;border:2px solid #ded6c8;border-radius:10px;margin:6px 0 12px">
+    <div class="actions"><button id="loginBtn">Log in</button><button id="createAccountBtn" class="secondary">Create account</button></div>
+    <p id="accountMessage" class="muted" style="margin-top:14px"></p>
+    <p class="accountHint">These accounts are stored only in this browser on this device. They do not sync online or work across devices. This is a game save feature, not secure account protection, so don't reuse a real password.</p>
+  </div>
+</section>
+
+<section id="selectScreen" class="screen">
+  <div class="panel">
+    <h1>Choose your beginner</h1>
+    <p class="muted">Pick ONE cube to start your adventure. Select a character to read what they're good at.</p>
+    <div class="choices">
+      <button class="choice" id="nexxilCard" type="button">
+        <div class="cube nexxil"></div><h2>Nexxil</h2>
+        <p>Light grey cube</p><p><b>Good for:</b> being speedy. A great pick if you like moving around quickly.</p>
+      </button>
+      <button class="choice" id="snickerCard" type="button">
+        <div class="cube snicker"></div><h2>Snicker</h2>
+        <p>Brown cube</p><p><b>Good for:</b> extracting fast. A great pick if you want to finish objectives quickly.</p>
+      </button>
+    </div>
+    <p id="selectionText" class="muted">No beginner selected yet.</p>
+    <button id="continueBtn" disabled>Continue</button>
+  </div>
+</section>
+
+<section id="lobbyScreen" class="screen">
+  <div class="lobbyShell">
+    <div class="lobbyTop"><div><h1 style="margin-bottom:2px">Cube Crew Lobby</h1><div class="muted">Welcome, <b id="lobbyPlayerName">Player</b>! Prepare before entering a run.</div></div><div class="actions"><button id="lobbyCollectionBtn" class="secondary">Collection</button><button id="lobbyTrinketBtn" class="secondary">Trinkets</button><button id="lobbyResearchBtn" class="secondary">Rotten Research</button><button id="lobbyLogoutBtn" class="secondary">Log out</button></div></div>
+    <div class="lobbyGrid">
+      <div class="elevatorPanel"><h2>Run Elevator</h2><div class="elevatorDoor" id="elevatorDoor">ELEVATOR</div><p class="muted">Step into the elevator to start your next run.</p><p><b>Next run: Floor <span id="lobbyFloor">1</span></b></p><button id="elevatorBtn" style="width:100%">Enter Elevator</button><p id="elevatorStatus" class="muted" style="margin:10px 0 0">The doors will close after a 3-second countdown.</p></div>
+      <div class="lobbyShop"><div style="display:flex;align-items:center;gap:14px;background:#f2eee4;border-radius:14px;padding:12px;margin-bottom:12px"><img class="antsterShopkeeper" src="antster normal.webp" alt="Antster the shopkeeper"><div><b>Antster's Shop</b><div class="muted">Browse characters and unlock new crew members</div></div><div style="margin-left:auto;font-weight:800">🧁 <span id="lobbyCupcakes">0</span></div></div>
+        <div class="shopgrid" id="lobbyShopGrid">
+          <div class="shopcard"><div class="cube choco"></div><span class="tag">Unlockable character</span><h3>Choco</h3><p>A brown cube with a light yellow highlight. Not Snicker!</p><p><b>Price:</b> 1,300 cupcakes</p><p><b>Requirements:</b> 50% Choco research and 3 Snicker mastery quests.</p><p class="muted" id="chocoStatus">Progress: 0/50% research • 0/3 quests</p><button id="buyChoco">Buy Choco</button></div>
+          <div class="shopcard"><div class="cube monarch"></div><span class="tag">Unlockable character</span><h3>Monarch</h3><p>Blue cube</p><p><b>Ability: Sneaky Flight</b></p><p>When a Rotten is chasing Monarch, dash to gain stealth and speed.</p><p><b>Price:</b> 1,250 cupcakes</p><p><b>Requirement:</b> 50% Rotten Monarch research.</p><p class="muted" id="monarchStatus">Research: 0%</p><button id="buyMonarch">Unlock Monarch</button></div>
+          <div class="shopcard"><div class="cube neo"></div><span class="tag">Unlockable character</span><h3>Neo</h3><p>Light pink cube</p><p><b>Active ability: Melted Trail (F)</b><br>Leaves a melted ice-cream puddle that slows Twisteds who cross it.</p><p><b>Price:</b> 2,500 cupcakes</p><p><b>Requirements:</b> 100% Rotten Neo research and survive to Floor 10.</p><p class="muted" id="neoStatus">Research: 0% • Best floor: 1</p><button id="buyNeo">Unlock Neo</button></div>
+          <div class="shopcard"><div class="cube pancake"></div><span class="tag">Unlockable character</span><h3>Pancake</h3><p>Tan, pancake-colored cube</p><p><b>Trait:</b> Fast but slippery. Movement carries a little momentum.</p><p><b>Price:</b> 1,500 cupcakes</p><p><b>Requirements:</b> 50% Rotten Pancake research.</p><p class="muted" id="pancakeStatus">Research: 0%</p><button id="buyPancake">Unlock Pancake</button></div>
+          <div class="shopcard"><div class="cube cherry"></div><span class="tag">Unlockable character</span><h3>Cherry</h3><p>Pinkish light red cube</p><p><b>Stats:</b> Speed ⭐⭐⭐⭐ • Extraction ⭐⭐⭐⭐ • Skillcheck ⭐ (very thin zone)</p><p><b>Active ability: Lucky Chance (F)</b><br>Randomly boosts one random stat for a short time.</p><p><b>Price:</b> 500 cupcakes</p><p><b>Requirements:</b> 50% Rotten Cherry research.</p><p class="muted" id="cherryStatus">Research: 0%</p><button id="buyCherry">Unlock Cherry</button></div>
+          <div class="shopcard"><div class="cube mdpie"></div><span class="tag">Unlockable character</span><h3>MDpie</h3><p>Brown square with a light blue outline.</p><p><b>Stats:</b> Speed ⭐⭐⭐ • Skillcheck ⭐⭐⭐⭐ • Extraction ⭐⭐⭐⭐⭐</p><p><b>Active ability: Decoy (F)</b><br>When a Rotten is chasing MDpie, create a decoy elsewhere. Rottens chase it; it dissolves when one reaches it.</p><p><b>Cooldown:</b> 100 seconds</p><p><b>Price:</b> 3,000 cupcakes</p><p><b>Requirement:</b> 100% Rotten MDpie research.</p><p class="muted" id="mdpieStatus">Research: 0%</p><button id="buyMDpie">Unlock MDpie</button></div>
+          <div class="shopcard"><div class="cube citrix"></div><span class="tag">Unlockable character</span><h3>Citrix</h3><p>Bright yellowish-green cube.</p><p><b>Stats:</b> Speed ⭐⭐⭐⭐⭐ • Extraction ⭐⭐⭐ • Skillcheck ⭐ • Stamina ⭐⭐⭐⭐</p><p><b>Passive: Radiate Slowness</b><br>Rottens chasing Citrix get disoriented by the radiation and veer off in different directions instead of moving straight toward Citrix.</p><p><b>Price:</b> 900 cupcakes</p><p><b>Requirement:</b> 50% Rotten Citrix research.</p><p class="muted" id="citrixStatus">Research: 0%</p><button id="buyCitrix">Unlock Citrix</button></div>
+          <div class="shopcard"><div class="cube astrix"></div><span class="tag">Unlockable character</span><h3>Astrix</h3><p>Greenish-yellow cube with dark-purple sections.</p><p><b>Stats:</b> Speed ⭐ • Extraction ⭐⭐⭐⭐⭐ • Skillcheck ⭐⭐⭐⭐ • Stealth ⭐⭐</p><p><b>Price:</b> 1,200 cupcakes</p><p><b>Requirements:</b> 100% Rotten Astrix research and 3 Citrix mastery quests.</p><p class="muted" id="astrixStatus">Research: 0% • Citrix mastery: 0/3</p><button id="buyAstrix">Unlock Astrix</button></div>
+          <div class="shopcard"><div class="cube twisty"></div><span class="tag">Unlockable character</span><h3>Twisty</h3><p>Super-light cream-yellow cube with a light-red gradient.</p><p><b>Stats:</b> Speed ⭐⭐⭐⭐ • Stealth ⭐⭐⭐⭐⭐ • Stamina ⭐⭐ • Extraction ⭐</p><p><b>Trinket:</b> Strawberry Popcicle. Makes item boosts 2× as effective.</p><p><b>Price:</b> 500 cupcakes</p><p><b>Requirement:</b> 10% Rotten Twisty research.</p><p class="muted" id="twistyStatus">Research: 0%</p><button id="buyTwisty">Unlock Twisty</button></div>
+          <div class="shopcard"><div class="cube snowy"></div><span class="tag">Unlockable character</span><h3>Snowy</h3><p>Light blue cube with a subtle blue tint.</p><p><b>Stats:</b> Speed ⭐⭐ • Extraction ⭐⭐⭐ • Skillcheck ⭐⭐ (slightly wider than 1-star) • Stealth ⭐⭐⭐⭐⭐</p><p><b>Stealth:</b> Twisteds only spot Snowy from a short distance.</p><p><b>Active ability: Snowfall (F)</b><br>Only usable while extracting. Snow falls over Snowy, making her practically invisible to Twisteds until she stops extracting.</p><p><b>Cooldown:</b> 80 seconds</p><p><b>Price:</b> 1,500 cupcakes</p><p><b>Requirement:</b> 100% Rotten Snowy research.</p><p class="muted" id="snowyStatus">Research: 0%</p><button id="buySnowy">Unlock Snowy</button></div>
+          <div class="shopcard"><div class="cube poppy"></div><span class="tag">Unlockable character</span><h3>Poppy</h3><p>Light-blue to light-pink gradient cube.</p><p><b>Passive: Spotting Boost</b><br>When a Rotten spots Poppy, they gain a speed boost. The boost gradually fades after all Twisteds stop chasing.</p><p><b>Price:</b> 500 cupcakes</p><p><b>Requirement:</b> 10% Rotten Poppy research.</p><p class="muted" id="poppyStatus">Research: 0%</p><button id="buyPoppy">Unlock Poppy</button></div>
+          <div class="shopcard"><div class="cube firix"></div><span class="tag">Unlockable character</span><h3>Firix</h3><p>Black-to-orange gradient cube.</p><p><b>Stats:</b> Speed ⭐⭐⭐⭐ • Extraction ⭐⭐⭐⭐⭐ • Stealth ⭐⭐ • Skillcheck ⭐</p><p><b>Active ability: Lit Up! (F)</b><br>While extracting, channel heat into the machine to boost extraction speed by 50% for 8 seconds. The bright glow slightly increases the distance at which Twisteds notice Firix.</p><p><b>Cooldown:</b> 50 seconds</p><p><b>Price:</b> 1,200 cupcakes</p><p><b>Requirement:</b> 70% Rotten Firix research.</p><p class="muted" id="firixStatus">Research: 0%</p><button id="buyFirix">Unlock Firix</button></div>
+          <div class="shopcard"><div class="cube honey"></div><span class="tag">Unlockable character</span><h3>Honey</h3><p>Yellow-to-orange gradient cube. A bee!</p><p><b>Stats:</b> Speed ⭐⭐⭐⭐ • Skillcheck ⭐⭐ • Stealth ⭐⭐⭐ • Extraction ⭐</p><p><b>Passive: Sticky Wheel</b><br>When Honey starts repairing a machine, there's a 90% chance honey makes extraction 25% slower. In exchange, skillchecks are larger and appear more often while the sticky effect is active.</p><p><b>Price:</b> 450 cupcakes</p><p><b>Requirement:</b> 10% Rotten Honey research.</p><p class="muted" id="honeyStatus">Research: 0%</p><button id="buyHoney">Unlock Honey</button></div>
+          <div class="shopcard"><div class="cube takara"></div><span class="tag">Unlockable character</span><h3>Takara</h3><p>Dark-red-to-red gradient cube.</p><p><b>Stats:</b> Speed ⭐⭐⭐⭐⭐ • Stealth ⭐⭐ • Stamina ⭐ • Extraction ⭐⭐⭐</p><p><b>Active ability: Spicy Tactic (F)</b><br>While extracting, reveal the detection-radius circles around the Rottens so you can judge how close they can get before spotting you.</p><p><b>Cooldown:</b> 50 seconds</p><p><b>Price:</b> 300 cupcakes</p><p><b>Requirement:</b> 50% Rotten Takara research.</p><p class="muted" id="takaraStatus">Research: 0%</p><button id="buyTakara">Unlock Takara</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="gameScreen">
+  <div class="topbar">
+    <div><b>Cube Crew</b> <span class="muted" id="playerLabel"></span></div>
+    <div class="stats"><span>🧁 <span id="cupcakes">0</span> cupcakes</span><span>❤️ <span id="hearts">3</span>/3</span><span>Floor: <span id="floor">1</span></span><span>Machines: <span id="machineCount">0/4</span></span><span>Snicker mastery: <span id="mastery">0</span>/3</span><span>Choco research: <span id="research">0</span>%</span><span id="rottenResearchHud">Rotten research: 0%</span></div>
+    <div class="actions"><button id="collectionBtn" class="secondary">Collection</button><button id="trinketBtn" class="secondary">Trinkets</button><button id="rottenResearchBtn" class="secondary">Rotten Research</button><button class="secondary" id="helpBtn">Controls</button><button class="secondary" id="restartRunBtn">Restart Run</button><button class="secondary" id="logoutBtn">Log out</button></div>
+  </div>
+  <div id="world">
+    <div id="mapLayout" aria-hidden="true"></div>
+    <div id="player"></div><div id="rotten"></div><div id="extraRottens"></div><div id="pickup"></div>
+    <div id="machines"></div>
+    <div id="coverObstacles"></div>
+    <div id="floorItems"></div>
+    <div id="staminaHud">STAMINA<div class="staminaTrack"><div id="staminaFill"></div></div></div>
+    <div id="trinketHud" aria-label="Equipped trinkets"><div class="trinketHudSlot empty" title="Empty trinket slot 1"></div><div class="trinketHudSlot empty" title="Empty trinket slot 2"></div></div>
+    <div id="inventoryHud" aria-label="Inventory">
+      <button class="inventorySlot" data-slot="0" title="Use item (1)"><strong>＋</strong><span>1 · Empty</span></button>
+      <button class="inventorySlot" data-slot="1" title="Use item (2)"><strong>＋</strong><span>2 · Empty</span></button>
+      <button class="inventorySlot" data-slot="2" title="Use item (3)"><strong>＋</strong><span>3 · Empty</span></button>
+    </div>
+    <audio id="extractAudio" src="extracting-a-machine-dandy's-world-made-with-Voicemod.mp3" preload="auto" loop></audio>
+    <audio id="hitAudio" src="dandys-world-losing-a-heart.mp3" preload="auto"></audio>
+    <audio id="medkitAudio" src="dandys-world-health-kit.mp3" preload="auto"></audio>
+    <audio id="bandaidAudio" src="dandys-world-bandage.mp3" preload="auto"></audio>
+    <audio id="machineAudio" src="machine-dandys-world.mp3" preload="auto"></audio>
+    <audio id="deathAudio" src="dandys-world-die-sound.mp3" preload="auto"></audio>
+    <div class="extractHud" id="extractHud">
+      <b id="extractLabel">Extracting...</b>
+      <div class="progressTrack"><div class="progressFill" id="extractFill"></div></div>
+      <div id="skillText" class="muted">Stay in the zone to extract.</div>
+      <button id="leaveMachineBtn" style="margin-top:8px">GET OFF MACHINE</button>
+      <div id="skillArea" style="display:none">
+        <div class="skillTrack"><div class="skillZone"></div><div class="skillNeedle" id="skillNeedle"></div></div>
+        <button id="skillBtn">HIT SKILLCHECK</button>
+      </div>
+    </div>
+    <div id="abilityHud" class="ready">F: Ability ready</div><div id="researchToast"></div>
+    <div class="hudnote" id="gameNote">Collect cupcakes, finish every machine, and avoid the Rottens. Press F to use an active ability.</div>
+  </div>
+</section>
+
+<div class="modalback" id="antsterDialogueModal" style="z-index:30">
+  <div class="panel antsterDialogueBox" style="max-width:700px">
+    <img id="antsterDialogueImage" src="antster normal.webp" alt="Antster" />
+    <div class="antsterSpeech"><div id="antsterDialogueText" aria-live="polite"></div><div class="actions" style="justify-content:flex-end;margin-top:14px"><button id="antsterDialogueNext">Continue</button></div></div>
+  </div>
+</div>
+
+<div class="modalback" id="confirmModal">
+  <div class="modal">
+    <h2>Are you sure?</h2>
+    <p id="confirmText"></p>
+    <div class="actions"><button id="confirmBtn">Confirm</button><button class="secondary" id="cancelBtn">Go back</button></div>
+  </div>
+</div>
+
+<div class="modalback" id="collectionModal">
+  <div class="modal">
+    <div class="actions" style="justify-content:space-between"><h2>Character Collection</h2><button class="secondary" id="closeCollection">Close</button></div>
+    <p class="muted">Characters you have unlocked can be equipped here.</p>
+    <div id="collectionList"></div>
+  </div>
+</div>
+
+<div class="modalback" id="trinketModal">
+  <div class="modal"><div class="actions" style="justify-content:space-between"><h2>Trinkets</h2><button class="secondary" id="closeTrinkets">Close</button></div>
+    <p class="muted">Equip up to two trinkets. Full Rotten research awards a matching trinket.</p>
+    <div><b>Equipped slots</b><div id="equippedTrinkets"></div></div>
+    <div class="savedCombo"><b>Saved Trinket Duo</b><div id="savedComboPreview" class="savedComboEmpty">No duo saved yet.</div><div class="actions"><button id="saveTrinketCombo" class="secondary">Save Current Duo</button><button id="useTrinketCombo" class="secondary" disabled>Use Saved Duo</button></div></div>
+    <hr><b>Owned trinkets</b><div id="trinketList"></div><div id="trinketDescription" class="trinketInfo" aria-live="polite">Click an owned trinket to see what it does.</div>
+  </div>
+</div>
+
+<div class="modalback" id="rottenResearchModal">
+  <div class="modal"><div class="actions" style="justify-content:space-between"><h2>Rotten Research</h2><button class="secondary" id="closeRottenResearch">Close</button></div>
+    <p class="muted">Research is capped at 100% for each Rotten. Getting spotted by each Rotten earns 5% once per Rotten per floor. Each cupcake pickup earns 1% for a Rotten on the current floor.</p>
+    <div id="rottenResearchList"></div>
+  </div>
+</div>
+
+<div class="modalback" id="helpModal">
+  <div class="modal"><h2>Controls</h2><p><b>W A S D</b> or arrow keys: move. Press <b>E</b> near a machine to begin extracting; you cannot move while extracting, but a Rotten hit releases you.</p><p><b>F</b>: use your character’s active ability (usually 50 seconds; Cherry's Lucky Chance has a 15-second cooldown). Neo leaves a slowing ice-cream puddle. Firix can use Lit Up! (F) while extracting for +50% machine speed for 8 seconds (50-second cooldown), with slightly reduced stealth during the glow. Takara can use Spicy Tactic (F) while extracting to reveal detection-radius circles around the Rottens. Pancake is fast but slides a little. Cherry has 4-star speed and extraction, a 1-star narrow skillcheck zone, and Lucky Chance (random 10-second stat boost, 15-second cooldown). <b>Shift</b>: sprint (uses stamina).</p><p>Walk over floor items to collect them. Click an inventory slot or press <b>1, 2, or 3</b> to use its item. Items can boost extraction, stamina, speed, stealth, or skillchecks, or restore hearts.</p><p>Repair every machine to advance floors. The number of machines increases by one every 5 floors, starting with 5 machines on Floor 5. The maximum Rotten count increases by one every 5 floors: 2 on Floors 1–5, 3 on 6–10, 4 on 11–15, 5 on 16–20, and so on. Rotten Nexxil, Rotten Snicker, and Rotten Cherry can appear. Rotten Antster can appear after you complete five floors in a row without picking up any items or cupcakes. Getting spotted by each Rotten gives 5% research once per Rotten per floor. Each cupcake pickup gives 1% research for a Rotten on that floor. Open Rotten Research to see every progress bar.</p><p>Press SPACE or the skillcheck button when the moving marker is in the green zone. Oven Machines are rarer: wait for the displayed timer to reach its target, then press STOP TIMER. A successful Oven Machine skillcheck completes it and awards 10 cupcakes.</p><button id="closeHelp">Got it</button></div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function startExtractionAudio(){const audio=$('extractAudio');if(!audio)return;if(audio.paused){audio.currentTime=0;const playResult=audio.play();if(playResult&&typeof playResult.catch==='function')playResult.catch(()=>{});}}
+  function stopExtractionAudio(){const audio=$('extractAudio');if(!audio)return;audio.pause();audio.currentTime=0;}
+  function playSound(id){const audio=$(id);if(!audio)return;audio.pause();audio.currentTime=0;const result=audio.play();if(result&&typeof result.catch==='function')result.catch(()=>{});}
+  let chosen=null, cupcakes=0, mastery=0, citrixMastery=0, research=0, playerType=null;
+  let accountName=null, bestFloor=1, rottenResearch={Neo:0,Pancake:0,Cherry:0,Choco:0,Monarch:0,Nexxil:0,Snicker:0,Antster:0,MDpie:0,Citrix:0,Astrix:0,Snowy:0,Poppy:0,Firix:0,Honey:0,Takara:0,Twisty:0}, noPickupFloorStreak=0, floorHadPickup=false, ownedTrinkets=[], equippedTrinkets=[null,null], savedTrinketCombo=null, rottenType='Neo', wasChasing=false, researchToastUntil=0, savedMachines=null;
+  let rottenUnits=[], floorSpotResearchEarned=false, activeDecoy=null, snowfallActive=false, firixBoostUntil=0, honeyStickyActive=false, takaraRadiusActive=false;
+  let owned=[], equipped=null, chocoPurchased=false, starterPurchased=false, starterCharacter=null;
+  let x=70,y=90,rottenX=440,rottenY=220,pickupX=250,pickupY=150;
+  let keys={},running=false,abilityReadyAt=0,rottenDistractedUntil=0;
+  let extraction=0,extracting=false,nextSkillAt=0,skillActive=false,skillNeedlePos=0,skillDirection=1,ovenMode=false,ovenStartedAt=0,ovenTargetSeconds=0;
+  let rottenTargetX=440,rottenTargetY=220,nextRoamAt=0,lastFrame=0;
+  let hearts=3,floor=1,machines=[],invulnerableUntil=0,gameOver=false,activeMachine=null;
+  let inventory=[null,null,null],floorItems=[],stamina=150,boosts={extract:0,speed:0,stealth:0,skill:0},itemId=0;
+  let playerVX=0,playerVY=0,puddles=[],runInitialized=false,elevatorCountdown=false,poppySpeedBoost=0;
+  let rottenAlertUntil=0,rottenAlertX=0,rottenAlertY=0;
+  const player=$('player'),rotten=$('rotten'),pickup=$('pickup'),world=$('world');
+
+  const ACCOUNT_KEY='cubeCrewAccounts_v2';
+  function readAccounts(){try{return JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'{}');}catch{return {};}}
+  function writeAccounts(data){try{localStorage.setItem(ACCOUNT_KEY,JSON.stringify(data));}catch{ $('accountMessage').textContent='Could not save in this browser. Check that local storage is enabled.'; }}
+  function simpleHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
+  function saveGame(){if(!accountName)return;const accounts=readAccounts();if(!accounts[accountName])return;accounts[accountName].save={cupcakes,mastery,citrixMastery,research,playerType,owned,equipped,chocoPurchased,starterPurchased,starterCharacter,floor,hearts,bestFloor,rottenResearch,floorSpotResearchEarned,ownedTrinkets,equippedTrinkets,savedTrinketCombo,inventory,stamina,x,y,rottenType,noPickupFloorStreak,floorHadPickup,machines:machines.map(m=>({x:m.x,y:m.y,progress:m.progress,done:m.done,id:m.id,type:m.type}))};writeAccounts(accounts);}
+  function loadGame(data){const v=data||{};cupcakes=v.cupcakes||0;mastery=v.mastery||0;citrixMastery=Math.max(0,Number(v.citrixMastery)||0);research=v.research||0;playerType=v.playerType||null;starterPurchased=!!v.starterPurchased;starterCharacter=v.starterCharacter||v.playerType||null;owned=Array.isArray(v.owned)?v.owned.slice():[];if(!starterPurchased){owned=owned.filter(n=>!['Nexxil','Snicker'].includes(n));if(playerType&&['Nexxil','Snicker'].includes(playerType))owned.push(playerType);}if(playerType&&!owned.includes(playerType))owned.push(playerType);equipped=v.equipped||null;chocoPurchased=!!v.chocoPurchased;floor=v.floor||1;hearts=v.hearts??3;bestFloor=v.bestFloor||floor;rottenResearch=Object.assign({Neo:0,Pancake:0,Cherry:0,Choco:0,Monarch:0,Nexxil:0,Snicker:0,Antster:0,MDpie:0,Citrix:0,Astrix:0,Snowy:0,Poppy:0,Firix:0,Honey:0,Takara:0},v.rottenResearch||{});noPickupFloorStreak=Math.max(0,Number(v.noPickupFloorStreak)||0);floorHadPickup=!!v.floorHadPickup;delete rottenResearch.Shadow;Object.keys(rottenResearch).forEach(k=>rottenResearch[k]=Math.min(100,Math.max(0,Number(rottenResearch[k])||0)));floorSpotResearchEarned=!!v.floorSpotResearchEarned;savedMachines=v.machines||null;rottenType=v.rottenType==='Shadow'?'Choco':(v.rottenType||'Neo');ownedTrinkets=(v.ownedTrinkets||[]).map(t=>({'Melted Charm':'Neapolitan Sundae','Slick Sole':'Frying Pan','Extraction Gear':'Chocolate Bar','Quiet Bell':'Precious Prism','Swift Laces':'Envious Jewel','Repair Patch':'Wrapped Dessert','Antster Antenna':'Memory Crystal'}[t]||t));equippedTrinkets=(v.equippedTrinkets||[null,null]).map(t=>t?({'Melted Charm':'Neapolitan Sundae','Slick Sole':'Frying Pan','Extraction Gear':'Chocolate Bar','Quiet Bell':'Precious Prism','Swift Laces':'Envious Jewel','Repair Patch':'Wrapped Dessert','Antster Antenna':'Memory Crystal'}[t]||t):null);savedTrinketCombo=Array.isArray(v.savedTrinketCombo)?v.savedTrinketCombo.slice(0,2):null;inventory=v.inventory||[null,null,null];stamina=Math.min(playerType==='Takara'?90:playerType==='Twisty'?120:150,Math.max(0,v.stamina??(playerType==='Takara'?90:playerType==='Twisty'?120:150)));x=v.x??70;y=v.y??90;}
+  let antsterDialogueTimer=null,antsterDialogueLines=[],antsterDialogueIndex=0,antsterDialogueFrame=0,antsterDialogueDone=null;
+  function stopAntsterDialogueAnimation(){if(antsterDialogueTimer){clearInterval(antsterDialogueTimer);antsterDialogueTimer=null;}antsterDialogueFrame=0;}
+  function setAntsterDialoguePose(pose){const img=$('antsterDialogueImage');stopAntsterDialogueAnimation();if(['talk','gossip','angry','laughing'].includes(pose)){const files=pose==='angry'?['angryantster1.webp','angryantster2.webp']:pose==='gossip'?['antster gossip1.webp','antster gossip2.webp']:pose==='laughing'?['laughingantster1.webp','laughingantster2.webp']:['antster talk1.webp','antster talk2.webp'];img.src=files[0];antsterDialogueTimer=setInterval(()=>{antsterDialogueFrame=1-antsterDialogueFrame;img.src=files[antsterDialogueFrame];},500);}else{img.src='antster normal.webp';}}
+  function showCharacterPurchaseDialogue(character){const dialogue={Nexxil:[{text:'Nexxil. Trotting around like he owns the whole entire place.',pose:'angry'},{text:'Always expecting a trophy for breathing the longest.',pose:'gossip'}],Poppy:[{text:"Poppy! She's always so generous.",pose:'talk'}],Snicker:[{text:'Ah, Snicker. My day 1 bud.',pose:'talk'}],Honey:[{text:"She's sweet, but somehow, her honey always ends up in everything we bake!",pose:'laughing'}],Twisty:[{text:'Twisty! I love her performances.',pose:'talk'},{text:'But, i rarely ever see her, and mostly when shes performing.',pose:'talk'},{text:'She is extravagant, but she is kind!',pose:'talk'}]}[character];if(!dialogue)return false;showAntsterDialogue(dialogue,()=>show('collectionModal'));return true;}
+  function renderAntsterDialogueLine(){const line=antsterDialogueLines[antsterDialogueIndex];$('antsterDialogueText').textContent=line.text;setAntsterDialoguePose(line.pose||'talk');$('antsterDialogueNext').textContent=antsterDialogueIndex===antsterDialogueLines.length-1?'Continue':'Next';}
+  function showAntsterDialogue(lines,done){antsterDialogueLines=lines;antsterDialogueIndex=0;antsterDialogueDone=done;renderAntsterDialogueLine();show('antsterDialogueModal');}
+  $('antsterDialogueNext').onclick=()=>{antsterDialogueIndex++;if(antsterDialogueIndex>=antsterDialogueLines.length){hide('antsterDialogueModal');stopAntsterDialogueAnimation();$('antsterDialogueImage').src='antster normal.webp';const done=antsterDialogueDone;antsterDialogueDone=null;if(done)done();return;}renderAntsterDialogueLine();};
+  function enterAccount(name,data){accountName=name;loadGame(data);$('loginScreen').classList.remove('active');$('accountMessage').textContent='';if(data&&data.playerType){startGame(data.playerType);}else{$('selectScreen').classList.add('active');}}
+  $('createAccountBtn').onclick=()=>{const name=$('accountName').value.trim(),pass=$('accountPassword').value;if(name.length<3||pass.length<4){$('accountMessage').textContent='Use a username with at least 3 characters and a password with at least 4.';return;}const accounts=readAccounts();if(accounts[name]){$('accountMessage').textContent='That username already exists on this device.';return;}accounts[name]={passwordHash:simpleHash(pass),save:null};writeAccounts(accounts);showAntsterDialogue([{text:'A new player, i see!',pose:'talk'},{text:'Before you start a run, heres something you should listen to.',pose:'talk'},{text:'To survive, avoid the twisteds while extracting, and if one is chasing you while youre extracting, get off and run.',pose:'talk'},{text:'Once you learn the basics, you wont have to worry about running around and dying right as soon as you start.',pose:'gossip'},{text:'If you want to learn the controls, click the controls button once you are in a run.',pose:'talk'}],()=>enterAccount(name,null));};
+  $('loginBtn').onclick=()=>{const name=$('accountName').value.trim(),pass=$('accountPassword').value,accounts=readAccounts();const creatorName='cubecrewcreator',creatorPasswordHash='ccf52c47';if(name===creatorName){if(!accounts[name]){if(simpleHash(pass)!==creatorPasswordHash){$('accountMessage').textContent='Username or password not recognized on this device.';return;}accounts[name]={passwordHash:creatorPasswordHash,save:{cupcakes:0,mastery:0,citrixMastery:0,research:0,playerType:'Antster',owned:['Antster'],equipped:'Antster',starterPurchased:true,starterCharacter:'Antster',floor:1,hearts:3,bestFloor:1,rottenResearch:{},ownedTrinkets:[],equippedTrinkets:[null,null],inventory:[null,null,null],stamina:150}};writeAccounts(accounts);}else if(accounts[name].passwordHash!==simpleHash(pass)){$('accountMessage').textContent='Username or password not recognized on this device.';return;}else{const save=accounts[name].save||(accounts[name].save={});save.owned=Array.isArray(save.owned)?save.owned:[];if(!save.owned.includes('Antster'))save.owned.push('Antster');save.playerType=save.playerType||'Antster';save.equipped=save.equipped||'Antster';save.starterCharacter=save.starterCharacter||'Antster';save.starterPurchased=true;writeAccounts(accounts);}}else if(!accounts[name]||accounts[name].passwordHash!==simpleHash(pass)){$('accountMessage').textContent='Username or password not recognized on this device.';return;}showAntsterDialogue([{text:`Welcome back, ${name}!`,pose:'talk'}],()=>enterAccount(name,accounts[name].save));};
+  function logout(){saveGame();running=false;elevatorCountdown=false;$('gameScreen').classList.remove('active');$('lobbyScreen').classList.remove('active');$('selectScreen').classList.remove('active');$('loginScreen').classList.add('active');accountName=null;} $('logoutBtn').onclick=logout;$('lobbyLogoutBtn').onclick=logout;
+  function show(id){$(id).classList.add('show');}
+  function hide(id){$(id).classList.remove('show');}
+  function choose(type){
+    chosen=type;$('nexxilCard').classList.toggle('selected',type==='Nexxil');
+    $('snickerCard').classList.toggle('selected',type==='Snicker');
+    $('selectionText').textContent=type+' selected. Click Continue to confirm your choice.';
+    $('continueBtn').disabled=false;
+  }
+  $('nexxilCard').onclick=()=>choose('Nexxil');$('snickerCard').onclick=()=>choose('Snicker');
+  $('continueBtn').onclick=()=>{if(!chosen)return;$('confirmText').textContent='Start the game as '+chosen+'? You can only choose one beginner for this run.';show('confirmModal');};
+  $('cancelBtn').onclick=()=>hide('confirmModal');
+  function startGame(type){updateTrinketHud();if(!starterCharacter)starterCharacter=type;if(!owned.includes(type)){owned=owned.filter(n=>!['Nexxil','Snicker'].includes(n));owned.push(type);}playerType=type;equipped=type;chosen=type;hide('confirmModal');$('selectScreen').classList.remove('active');$('loginScreen').classList.remove('active');$('gameScreen').classList.remove('active');$('lobbyScreen').classList.add('active');$('lobbyPlayerName').textContent=accountName||'Player';$('lobbyFloor').textContent=floor;$('lobbyCupcakes').textContent=cupcakes;setPlayerColor();running=false;runInitialized=false;buildStarterShopCard();updateStats();saveGame();}
+  function enterRun(){if(elevatorCountdown||running)return;gameOver=false;inventory=[null,null,null];renderInventory();elevatorCountdown=true;const btn=$('elevatorBtn'),status=$('elevatorStatus'),door=$('elevatorDoor');btn.disabled=true;door.textContent='CLOSING';let n=3;status.textContent=`Elevator leaves in ${n}...`;const tick=()=>{n--;if(n>0){status.textContent=`Elevator leaves in ${n}...`;setTimeout(tick,1000);}else{status.textContent='Entering run...';door.textContent='GO!';setTimeout(()=>{elevatorCountdown=false;runInitialized=true;$('lobbyScreen').classList.remove('active');$('gameScreen').classList.add('active');$('playerLabel').textContent='— '+playerType;running=true;newFloor(false);placeEntities();lastFrame=0;requestAnimationFrame(loop);btn.disabled=false;btn.textContent='Enter Elevator';door.textContent='ELEVATOR';status.textContent='The doors will close after a 3-second countdown.';saveGame();},450);}};setTimeout(tick,1000);}
+  $('elevatorBtn').onclick=enterRun;
+  function restartRun(){
+    if(!running||gameOver)return;
+    if(!confirm('Restart this run? You will return to Floor 1. Your cupcakes, characters, trinkets, research, and best floor will be kept.'))return;
+    extracting=false;extraction=0;skillActive=false;ovenMode=false;activeMachine=null;honeyStickyActive=false;snowfallActive=false;takaraRadiusActive=false;firixBoostUntil=0;rottenDistractedUntil=0;rottenAlertUntil=0;
+    player.classList.remove('snowfallActive','firixGlow');stopExtractionAudio();$('extractHud').style.display='none';$('skillArea').style.display='none';$('leaveMachineBtn').style.display='none';
+    floor=1;hearts=3;stamina=playerType==='Takara'?90:playerType==='Twisty'?120:150;inventory=[null,null,null];boosts={extract:0,speed:0,stealth:0,skill:0};noPickupFloorStreak=0;floorHadPickup=false;floorSpotResearchEarned=false;savedMachines=null;machines=[];floorItems=[];puddles=[];if(activeDecoy&&activeDecoy.el)activeDecoy.el.remove();activeDecoy=null;
+    rottenUnits.forEach(r=>{if(r.el)r.el.remove();});rottenUnits=[];coverObstacles=[];$('coverObstacles').innerHTML='';$('extraRottens').innerHTML='';
+    renderInventory();newFloor(false);placeEntities();updateStats();$('gameNote').textContent='Run restarted! Back to Floor 1.';saveGame();
+  }
+  $('restartRunBtn').onclick=restartRun;
+  $('confirmBtn').onclick=()=>{if(!chosen)return;startGame(chosen);};
+  function setPlayerColor(){player.classList.toggle('antsterPlayer',playerType==='Antster');player.classList.toggle('poppyPlayer',playerType==='Poppy');player.classList.toggle('firixPlayer',playerType==='Firix');player.classList.toggle('honeyPlayer',playerType==='Honey');player.classList.toggle('takaraPlayer',playerType==='Takara');player.classList.toggle('twistyPlayer',playerType==='Twisty');player.style.background=playerType==='Antster'?'#d5d6d7':playerType==='Nexxil'?'#d5d6d7':playerType==='Snicker'?'#80502f':playerType==='Monarch'?'#438bd0':playerType==='Neo'?'#f4b6d4':playerType==='Pancake'?'#c99b62':playerType==='Cherry'?'#ee858d':playerType==='MDpie'?'#80502f':playerType==='Citrix'?'#c9ed45':playerType==='Astrix'?'linear-gradient(135deg,#c6d94a 0%,#a8bd36 58%,#39234f 58%,#241536 100%)':playerType==='Twisty'?'linear-gradient(135deg,#fff9c9 0%,#fff4b0 55%,#f5aaa2 100%)':playerType==='Snowy'?'#b8e5f5':playerType==='Poppy'||playerType==='Firix'||playerType==='Honey'||playerType==='Takara'?'transparent':'#80502f';}
+  function placeEntities(){
+    const w=world.clientWidth,h=world.clientHeight;x=Math.max(0,Math.min(x,w-55));y=Math.max(0,Math.min(y,h-55));
+    // Recover the player if a saved position or a newly spawned obstacle leaves them outside the walkable map.
+    if(!isWalkablePoint(x+19,y+19)){const safe=randomWalkablePoint();x=safe.x-19;y=safe.y-19;playerVX=0;playerVY=0;}
+    player.style.left=x+'px';player.style.top=y+'px';rotten.style.left=rottenX+'px';rotten.style.top=rottenY+'px';rottenUnits.forEach((r,i)=>{if(i>0){r.el.style.left=r.x+'px';r.el.style.top=r.y+'px';}});pickup.style.left=pickupX+'px';pickup.style.top=pickupY+'px';
+  }
+  function renderCollection(){
+    const list=$('collectionList');list.innerHTML='';
+    owned.forEach(name=>{
+      const item=document.createElement('div');item.className='collectionItem'+(equipped===name?' equipped':'');
+      const cube=document.createElement('div');cube.className='cube '+(name==='Nexxil'?'nexxil':name==='Snicker'?'snicker':name==='Monarch'?'monarch':name==='Neo'?'neo':name==='Pancake'?'pancake':name==='Cherry'?'cherry':name==='MDpie'?'mdpie':name==='Citrix'?'citrix':name==='Astrix'?'astrix':name==='Twisty'?'twisty':name==='Snowy'?'snowy':name==='Poppy'?'poppy':name==='Firix'?'firix':name==='Honey'?'honey':name==='Takara'?'takara':'choco');
+      const info=document.createElement('div'),title=document.createElement('b');title.textContent=name;
+      const detail=document.createElement('div');detail.className='muted';
+      detail.textContent=name==='Antster'?'5-star everything: speed, extraction, skillcheck, stealth, and stamina':name==='Nexxil'?'Active ability: Speed Dash (F)':name==='Monarch'?'Active ability: Sneaky Flight (F)':name==='Neo'?'Active ability: Melted Trail (F)':name==='Pancake'?'Fast but slippery movement':name==='Cherry'?'Lucky Chance (F): random temporary stat boost':name==='MDpie'?'Decoy (F): distract chasing Rottens; 100-second cooldown':name==='Citrix'?'Radiate Slowness (passive): disorients chasing Rottens':name==='Astrix'?'5-star extraction specialist with strong skillchecks':name==='Twisty'?'4-star speed, 5-star stealth, 2-star stamina, 1-star extraction':name==='Snowy'?'Snowfall (F): hide from Twisteds while extracting; 80-second cooldown':name==='Poppy'?'Spotting Boost (passive): gain speed when spotted; boost fades after the chase':name==='Firix'?'Lit Up! (F): +50% extraction speed for 8 seconds; 50-second cooldown':name==='Honey'?'Sticky Wheel (passive): 90% chance of slower extraction in exchange for larger, more frequent skillchecks':name==='Takara'?'Spicy Tactic (F): reveal Rotten detection radii while extracting':'Snicker'?'Fast machine extraction':'Unlocked character';
+      info.append(title,detail);const btn=document.createElement('button');btn.textContent=equipped===name?'Equipped':'Equip';btn.disabled=equipped===name;
+      btn.onclick=()=>{if(!owned.includes(name))return;equipped=name;playerType=name;setPlayerColor();$('playerLabel').textContent='— '+name;renderCollection();updateStats();updateAbilityHud();$('gameNote').textContent=name+' equipped!';};
+      item.append(cube,info,btn);list.append(item);
+    });
+  }
+  function updateStats(){
+    $('cupcakes').textContent=cupcakes;$('mastery').textContent=mastery;$('research').textContent=research;
+    $('hearts').textContent=hearts;$('floor').textContent=floor;if($('lobbyCupcakes'))$('lobbyCupcakes').textContent=cupcakes;if($('lobbyFloor'))$('lobbyFloor').textContent=floor;$('machineCount').textContent=`${machines.filter(m=>m.done).length}/${machines.length||machineCountForFloor()}`;renderInventory();$('staminaFill').style.width=(stamina/(playerType==='Takara'?.9:1.5))+'%';
+    $('monarchStatus').textContent=`Research: ${Math.floor(rottenResearch.Monarch)}%`; $('buyMonarch').disabled=owned.includes('Monarch')||cupcakes<1250||rottenResearch.Monarch<50; $('buyMonarch').textContent=owned.includes('Monarch')?'Unlocked':'Unlock Monarch'; $('chocoStatus').textContent=`Progress: ${research}/50% research • ${mastery}/3 quests`;
+    $('buyChoco').disabled=chocoPurchased||cupcakes<1300||research<50||mastery<3;$('buyChoco').textContent=chocoPurchased?'Purchased':'Buy Choco';
+$('neoStatus').textContent=`Research: ${Math.floor(rottenResearch.Neo)}% • Best floor: ${bestFloor}`; $('pancakeStatus').textContent=`Research: ${Math.floor(rottenResearch.Pancake)}%`; $('cherryStatus').textContent=`Research: ${Math.floor(rottenResearch.Cherry)}%`; $('mdpieStatus').textContent=`Research: ${Math.floor(rottenResearch.MDpie)}%`; $('citrixStatus').textContent=`Research: ${Math.floor(rottenResearch.Citrix)}%`; $('astrixStatus').textContent=`Research: ${Math.floor(rottenResearch.Astrix)}% • Citrix mastery: ${citrixMastery}/3`; $('buyAstrix').disabled=owned.includes('Astrix')||cupcakes<1200||rottenResearch.Astrix<100||citrixMastery<3; $('buyAstrix').textContent=owned.includes('Astrix')?'Unlocked':'Unlock Astrix'; $('twistyStatus').textContent=`Research: ${Math.floor(rottenResearch.Twisty)}%`; $('buyTwisty').disabled=owned.includes('Twisty')||cupcakes<500||rottenResearch.Twisty<10; $('buyTwisty').textContent=owned.includes('Twisty')?'Unlocked':'Unlock Twisty'; $('snowyStatus').textContent=`Research: ${Math.floor(rottenResearch.Snowy)}%`; $('poppyStatus').textContent=`Research: ${Math.floor(rottenResearch.Poppy)}%`; $('firixStatus').textContent=`Research: ${Math.floor(rottenResearch.Firix)}%`; $('honeyStatus').textContent=`Research: ${Math.floor(rottenResearch.Honey)}%`; $('buyHoney').disabled=owned.includes('Honey')||cupcakes<450||rottenResearch.Honey<10; $('buyHoney').textContent=owned.includes('Honey')?'Unlocked':'Unlock Honey'; $('takaraStatus').textContent=`Research: ${Math.floor(rottenResearch.Takara)}%`; $('buyTakara').disabled=owned.includes('Takara')||cupcakes<300||rottenResearch.Takara<50; $('buyTakara').textContent=owned.includes('Takara')?'Unlocked':'Unlock Takara'; $('buyFirix').disabled=owned.includes('Firix')||cupcakes<1200||rottenResearch.Firix<70; $('buyFirix').textContent=owned.includes('Firix')?'Unlocked':'Unlock Firix'; $('buyPoppy').disabled=owned.includes('Poppy')||cupcakes<500||rottenResearch.Poppy<10; $('buyPoppy').textContent=owned.includes('Poppy')?'Unlocked':'Unlock Poppy'; $('buySnowy').disabled=owned.includes('Snowy')||cupcakes<1500||rottenResearch.Snowy<100; $('buySnowy').textContent=owned.includes('Snowy')?'Unlocked':'Unlock Snowy'; $('buyCitrix').disabled=owned.includes('Citrix')||cupcakes<900||rottenResearch.Citrix<50; $('buyCitrix').textContent=owned.includes('Citrix')?'Unlocked':'Unlock Citrix'; $('buyMDpie').disabled=owned.includes('MDpie')||cupcakes<3000||rottenResearch.MDpie<100; $('buyMDpie').textContent=owned.includes('MDpie')?'Unlocked':'Unlock MDpie'; $('buyCherry').disabled=owned.includes('Cherry')||cupcakes<500||rottenResearch.Cherry<50; $('buyCherry').textContent=owned.includes('Cherry')?'Unlocked':'Unlock Cherry'; $('buyNeo').disabled=owned.includes('Neo')||cupcakes<2500||rottenResearch.Neo<100||bestFloor<10; $('buyPancake').disabled=owned.includes('Pancake')||cupcakes<1500||rottenResearch.Pancake<50; renderCollection();if($('lobbyShopGrid')&&starterCharacter)buildStarterShopCard();saveGame();
+  }
+  $('collectionBtn').onclick=()=>{renderCollection();show('collectionModal');};$('closeCollection').onclick=()=>hide('collectionModal');
+  $('lobbyCollectionBtn').onclick=()=>{renderCollection();show('collectionModal');};$('lobbyTrinketBtn').onclick=()=>{renderTrinkets();show('trinketModal');};$('lobbyResearchBtn').onclick=()=>{renderRottenResearch();show('rottenResearchModal');};
+  $('buyNeo').onclick=()=>{if(cupcakes>=2500&&rottenResearch.Neo>=100&&bestFloor>=10&&!owned.includes('Neo')){cupcakes-=2500;owned.push('Neo');updateStats();$('gameNote').textContent='Neo unlocked!';show('collectionModal');}};
+  $('buyPancake').onclick=()=>{if(cupcakes>=1500&&rottenResearch.Pancake>=50&&!owned.includes('Pancake')){cupcakes-=1500;owned.push('Pancake');updateStats();$('gameNote').textContent='Pancake unlocked!';show('collectionModal');}};
+  $('buyCherry').onclick=()=>{if(cupcakes>=500&&rottenResearch.Cherry>=50&&!owned.includes('Cherry')){cupcakes-=500;owned.push('Cherry');updateStats();$('gameNote').textContent='Cherry unlocked! Open Character Collection to equip them.';show('collectionModal');}};
+  $('buyCitrix').onclick=()=>{if(cupcakes>=900&&rottenResearch.Citrix>=50&&!owned.includes('Citrix')){cupcakes-=900;owned.push('Citrix');updateStats();$('gameNote').textContent='Citrix unlocked! Open Character Collection to equip them.';show('collectionModal');}};
+  $('buyAstrix').onclick=()=>{if(cupcakes>=1200&&rottenResearch.Astrix>=100&&citrixMastery>=3&&!owned.includes('Astrix')){cupcakes-=1200;owned.push('Astrix');updateStats();$('gameNote').textContent='Astrix unlocked! Open Character Collection to equip them.';show('collectionModal');}};
+  $('buyTwisty').onclick=()=>{if(cupcakes>=500&&rottenResearch.Twisty>=10&&!owned.includes('Twisty')){cupcakes-=500;owned.push('Twisty');updateStats();$('gameNote').textContent='Twisty unlocked!';if(!showCharacterPurchaseDialogue('Twisty'))show('collectionModal');}};
+  $('buyMDpie').onclick=()=>{if(cupcakes>=3000&&rottenResearch.MDpie>=100&&!owned.includes('MDpie')){cupcakes-=3000;owned.push('MDpie');updateStats();$('gameNote').textContent='MDpie unlocked! Open Character Collection to equip them.';show('collectionModal');}};
+  $('buySnowy').onclick=()=>{if(cupcakes>=1500&&rottenResearch.Snowy>=100&&!owned.includes('Snowy')){cupcakes-=1500;owned.push('Snowy');updateStats();$('gameNote').textContent='Snowy unlocked! Open Character Collection to equip her.';show('collectionModal');}};
+  $('buyPoppy').onclick=()=>{if(cupcakes>=500&&rottenResearch.Poppy>=10&&!owned.includes('Poppy')){cupcakes-=500;owned.push('Poppy');updateStats();$('gameNote').textContent='Poppy unlocked! Open Character Collection to equip them.';if(!showCharacterPurchaseDialogue('Poppy'))show('collectionModal');}};
+  $('buyMonarch').onclick=()=>{if(cupcakes>=1250&&rottenResearch.Monarch>=50&&!owned.includes('Monarch')){cupcakes-=1250;owned.push('Monarch');updateStats();$('gameNote').textContent='Monarch unlocked! Open Character Collection to equip them.';show('collectionModal');}};
+  $('buyFirix').onclick=()=>{if(cupcakes>=1200&&rottenResearch.Firix>=70&&!owned.includes('Firix')){cupcakes-=1200;owned.push('Firix');updateStats();$('gameNote').textContent='Firix unlocked! Open Character Collection to equip them.';show('collectionModal');}};
+  $('buyHoney').onclick=()=>{if(cupcakes>=450&&rottenResearch.Honey>=10&&!owned.includes('Honey')){cupcakes-=450;owned.push('Honey');updateStats();$('gameNote').textContent='Honey unlocked!';if(!showCharacterPurchaseDialogue('Honey'))show('collectionModal');}};
+  $('buyTakara').onclick=()=>{if(cupcakes>=300&&rottenResearch.Takara>=50&&!owned.includes('Takara')){cupcakes-=300;owned.push('Takara');updateStats();$('gameNote').textContent='Takara unlocked! Open Character Collection to equip them.';show('collectionModal');}};
+  $('buyChoco').onclick=()=>{if(cupcakes>=1300&&research>=50&&mastery>=3){cupcakes-=1300;chocoPurchased=true;owned.push('Choco');updateStats();$('gameNote').textContent='Choco unlocked! Open Character Collection to equip them.';show('collectionModal');}};
+
+  $('trinketBtn').onclick=()=>{renderTrinkets();show('trinketModal');};$('closeTrinkets').onclick=()=>hide('trinketModal');
+  $('rottenResearchBtn').onclick=()=>{renderRottenResearch();show('rottenResearchModal');};$('closeRottenResearch').onclick=()=>hide('rottenResearchModal');
+  function renderRottenResearch(){const list=$('rottenResearchList');list.innerHTML='';Object.keys(rottenResearch).filter(n=>n!=='Shadow').forEach(name=>{const value=Math.min(100,Math.floor(rottenResearch[name]||0));const row=document.createElement('div');row.style.cssText='background:#fff;border:2px solid #e1d8c8;border-radius:12px;padding:12px;margin:9px 0';row.innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px"><b>Rotten ${name}</b><b>${value}% / 100%</b></div><div style="height:12px;background:#e5e0e8;border-radius:20px;overflow:hidden;margin-top:8px"><div style="height:100%;width:${value}%;background:#8d79b8"></div></div>`;list.append(row);});}
+  function addRottenResearch(name,amount){if(!(name in rottenResearch))rottenResearch[name]=0;const before=Math.min(100,rottenResearch[name]||0);rottenResearch[name]=Math.min(100,before+amount);if(before<100&&rottenResearch[name]>=100){const reward={Neo:'Neapolitan Sundae',Pancake:'Frying Pan',Choco:'Chocolate Bar',Monarch:'Precious Prism',Nexxil:'Envious Jewel',Snicker:'Wrapped Dessert',Antster:'Memory Crystal',MDpie:'Stage Mic',Citrix:'Geiger Counter',Snowy:'Eternal Snowflake',Poppy:'Starpop Bundle',Firix:'Box of Matches',Honey:'Honey Dipper',Takara:'Thrilly Pepper',Cherry:'Cherry Float',Astrix:'Midnight Toxin',Twisty:'Strawberry Popcicle'}[name];if(reward&&!ownedTrinkets.includes(reward)){ownedTrinkets.push(reward);$('gameNote').textContent=`100% Rotten ${name} research! Trinket unlocked: ${reward}.`;}}}
+
+  const trinketImages={'Melted Charm':'sundae.webp','Slick Sole':'pan.webp','Extraction Gear':'chocolate.webp','Quiet Bell':'diamond.webp','Swift Laces':'envyshard.webp','Repair Patch':'snicker.webp','Wrapped Dessert':'snicker.webp','Antster Antenna':'antstergem.webp','Chocolate Bar':'chocolate.webp','Precious Prism':'diamond.webp','Box of Matches':'match.webp','Starpop Bundle':'starpops.webp','Memory Crystal':'antstergem.webp','Honey Dipper':'dipper.webp','Thrilly Pepper':'chili.webp','Stage Mic':'mic.webp','Geiger Counter':'geiger.webp','Eternal Snowflake':'snowflake.webp','Envious Jewel':'envyshard.webp','Cherry Float':'soda.webp','Neapolitan Sundae':'sundae.webp','Frying Pan':'pan.webp','Midnight Toxin':'toxic.webp','Strawberry Popcicle':'strawberry.webp'};
+  function updateTrinketHud(){const hud=$('trinketHud');if(!hud)return;hud.innerHTML='';equippedTrinkets.forEach((t,i)=>{const slot=document.createElement('div');slot.className='trinketHudSlot'+(t?'':' empty');slot.title=t||`Empty trinket slot ${i+1}`;if(t){const img=document.createElement('img');img.src=trinketImages[t]||'';img.alt=t;img.onerror=()=>{img.remove();slot.textContent='?';};slot.append(img);}hud.append(slot);});}
+  const trinketDescriptions={
+    'Chocolate Bar':'Stamina regenerates 10% faster.',
+    'Envious Jewel':'When a Rotten spots you, gain a short movement-speed boost. 30-second cooldown.',
+    'Wrapped Dessert':'Skillcheck success zones are slightly bigger.',
+    'Precious Prism':'Taking a hit briefly increases your movement speed.',
+    'Neapolitan Sundae':'Using a healing item restores a little extra stamina.',
+    'Frying Pan':'Machines extract 5% faster.',
+    'Cherry Float':'Gain a short movement-speed boost after completing a machine.',
+    'Memory Crystal':'Reveals nearby item locations once per floor.',
+    'Stage Mic':'Activating your ability briefly distracts nearby Rottens.',
+    'Geiger Counter':'Warns you when a Rotten is approaching.',
+    'Eternal Snowflake':'Rottens detect you from a slightly shorter distance.',
+    'Starpop Bundle':'Healing teammates takes 15% less time.',
+    'Box of Matches':'Successful skillchecks grant a little bonus extraction progress.','Midnight Toxin':'Skillchecks get a 5% boost, but the success zone is half a star smaller.',
+    'Honey Dipper':'Healing items restore 50% more health. Bandages heal 1.5 hearts and medkits heal 3 hearts, up to your health limit.',
+    'Thrilly Pepper':'Briefly reveals nearby Rotten locations while you are extracting.',
+    'Strawberry Popcicle':'Makes item boosts 2× as effective while equipped.'
+  };
+  function showTrinketDescription(name){const panel=$('trinketDescription');if(!panel)return;panel.innerHTML='';const title=document.createElement('b');title.textContent=name;const desc=document.createElement('div');desc.textContent=trinketDescriptions[name]||'No description available yet.';panel.append(title,desc);}
+  function renderSavedTrinketCombo(){const preview=$('savedComboPreview'),use=$('useTrinketCombo');if(!preview||!use)return;preview.innerHTML='';if(!savedTrinketCombo){preview.className='savedComboEmpty';preview.textContent='No duo saved yet. Save your current two trinkets to keep their pictures here.';use.disabled=true;return;}preview.className='savedComboImages';savedTrinketCombo.forEach((t,i)=>{if(t){const img=document.createElement('img');img.src=trinketImages[t]||'';img.alt=t;img.title=t;img.onerror=()=>{img.remove();};preview.append(img);}else{const empty=document.createElement('span');empty.textContent='Empty';empty.style.fontSize='12px';preview.append(empty);}});use.disabled=savedTrinketCombo.every(t=>!t||!ownedTrinkets.includes(t));}
+  $('saveTrinketCombo').onclick=()=>{savedTrinketCombo=equippedTrinkets.slice(0,2);renderSavedTrinketCombo();saveGame();};
+  $('useTrinketCombo').onclick=()=>{if(!savedTrinketCombo)return;equippedTrinkets=savedTrinketCombo.map(t=>t&&ownedTrinkets.includes(t)?t:null);updateTrinketHud();renderTrinkets();saveGame();};
+  function renderTrinkets(){const slots=$('equippedTrinkets'),list=$('trinketList');slots.innerHTML='';list.innerHTML='';updateTrinketHud();renderSavedTrinketCombo();equippedTrinkets.forEach((t,i)=>{const b=document.createElement('button');b.className='trinketSlot'+(t?'':' empty');b.title=t?`${t} (click to clear)`:`Empty trinket slot ${i+1}`;b.setAttribute('aria-label',b.title);if(t){const img=document.createElement('img');img.src=trinketImages[t]||'';img.alt=t;img.onerror=()=>{img.remove();b.textContent='?';};b.append(img);}else{b.textContent='+';}b.onclick=()=>{equippedTrinkets[i]=null;renderTrinkets();saveGame();};slots.append(b);});ownedTrinkets.forEach(t=>{const row=document.createElement('div');row.className='collectionItem';const label=document.createElement('span');label.className='trinketName';label.textContent=t;label.title='Click to view this trinket’s effect';label.onclick=()=>showTrinketDescription(t);const btn=document.createElement('button');btn.textContent=equippedTrinkets.includes(t)?'Equipped':'Equip';btn.disabled=equippedTrinkets.includes(t)||equippedTrinkets.every(Boolean);btn.onclick=(event)=>{event.stopPropagation();const i=equippedTrinkets.findIndex(v=>!v);if(i>=0)equippedTrinkets[i]=t;renderTrinkets();saveGame();};row.append(label,btn);list.append(row);});if(!ownedTrinkets.length)list.textContent='No trinkets yet. Reach 100% research on a Rotten to earn one.';}
+  $('nexxilCard').querySelector('p:last-child').innerHTML='<b>Good for:</b> being speedy. The other beginner, Snicker, can be purchased later for 150 cupcakes.';
+  $('snickerCard').querySelector('p:last-child').innerHTML='<b>Good for:</b> extracting fast. The other beginner, Nexxil, can be purchased later for 150 cupcakes.';
+  function buyOtherBeginner(){const other=starterCharacter==='Nexxil'?'Snicker':'Nexxil';if(cupcakes<150||owned.includes(other))return;cupcakes-=150;owned.push(other);starterPurchased=true;updateStats();$('gameNote').textContent=`${other} unlocked!`;if(!showCharacterPurchaseDialogue(other)&&other==='Snicker')$('gameNote').textContent='Snicker unlocked!';} 
+  function buildStarterShopCard(){let starter=document.getElementById('starterBuy');if(!starter){starter=document.createElement('div');starter.id='starterBuy';starter.className='shopcard';$('lobbyShopGrid').prepend(starter);}const other=starterCharacter==='Nexxil'?'Snicker':'Nexxil';starter.innerHTML=`<span class="tag">Beginner character</span><h3>${other}</h3><p>Unlock the beginner you did not choose.</p><p><b>Price:</b> 150 cupcakes</p><button id="buyOtherStarter">Buy ${other}</button>`;starter.querySelector('button').disabled=owned.includes(other)||cupcakes<150;starter.querySelector('button').onclick=buyOtherBeginner;}
+
+  $('helpBtn').onclick=()=>show('helpModal');$('closeHelp').onclick=()=>hide('helpModal');
+
+  function updateAbilityHud(){
+    if(!['Nexxil','Monarch','Neo','Cherry','MDpie','Snowy','Firix','Takara'].includes(playerType)){$('abilityHud').textContent='No active ability';$('abilityHud').classList.remove('ready');return;}
+    if(playerType==='Takara'){$('abilityHud').textContent=extracting?(takaraRadiusActive?'F: Spicy Tactic active':'F: Reveal Rotten radii'):'F: Use while extracting';$('abilityHud').classList.toggle('ready',extracting&&!takaraRadiusActive);return;}
+    const remaining=Math.max(0,Math.ceil((abilityReadyAt-performance.now())/1000));
+    $('abilityHud').textContent=remaining>0?`F: Ability cooldown ${remaining}s`:'F: Ability ready';$('abilityHud').classList.toggle('ready',remaining===0);
+  }
+  function useAbility(){
+    if(!running||gameOver||!['Nexxil','Monarch','Neo','Cherry','MDpie','Snowy','Firix','Takara'].includes(playerType))return;
+    const now=performance.now();if(now<abilityReadyAt)return;if((playerType==='Snowy'||playerType==='Takara')&&!extracting){$('gameNote').textContent=playerType==='Snowy'?'Snowy can use Snowfall only while extracting!':'Takara can use Spicy Tactic only while extracting!';return;}if(playerType==='Firix'&&(!extracting||!activeMachine)){ $('gameNote').textContent='Firix can use Lit Up! only while extracting at a machine!';return;}if(playerType==='MDpie'&&!rottenUnits.some(r=>r.wasChasing)){$('gameNote').textContent='MDpie can use Decoy only while a Rotten is chasing!';return;}abilityReadyAt=now+(playerType==='Cherry'?15000:playerType==='MDpie'?100000:playerType==='Snowy'?80000:50000);
+    if(playerType==='Nexxil'){
+      const dx=x-rottenX,dy=y-rottenY,d=Math.hypot(dx,dy)||1;
+      x=Math.max(0,Math.min(world.clientWidth-38,x+(dx/d)*105));y=Math.max(0,Math.min(world.clientHeight-38,y+(dy/d)*105));
+      invulnerableUntil=now+700;$('gameNote').textContent='Speed Dash activated!';
+    }else if(playerType==='Monarch'){rottenDistractedUntil=now+5000;$('gameNote').textContent='Sneaky Flight activated! The Rotten loses track of you.';}else if(playerType==='Cherry'){const stat=['speed','extract','skill'][Math.floor(Math.random()*3)];boosts[stat]=now+10000;const statName={speed:'Speed',extract:'Extraction',skill:'Skillcheck'}[stat];$('gameNote').textContent=`Lucky Chance! ${statName} boost for 10 seconds!`;}else if(playerType==='MDpie'){if(activeDecoy&&activeDecoy.el.isConnected)activeDecoy.el.remove();const decoyPoint=randomWalkablePoint();const dx=decoyPoint.x-19,dy=decoyPoint.y-19;const el=document.createElement('div');el.className='decoyCube';el.style.left=dx+'px';el.style.top=dy+'px';world.append(el);activeDecoy={x:dx,y:dy,el,until:now+18000};rottenUnits.forEach(r=>{if(r.wasChasing)r.decoyTarget=true;});$('gameNote').textContent='Decoy deployed! The chasing Rottens are going after it.';}else if(playerType==='Snowy'){snowfallActive=true;player.classList.add('snowfallActive');$('gameNote').textContent='Snowfall activated! The falling snow hides Snowy from the Twisteds while she extracts.';}else if(playerType==='Firix'){firixBoostUntil=now+8000;player.classList.add('firixGlow');$('gameNote').textContent='Lit Up! Machine extraction speed boosted by 50% for 8 seconds!';}else if(playerType==='Takara'){takaraRadiusActive=true;rottenUnits.forEach(r=>{if(r.radiusEl)r.radiusEl.style.display='block';});$('gameNote').textContent='Spicy Tactic! Rotten detection radii are now visible while you extract.';}else{const el=document.createElement('div');el.className='puddle';el.style.left=(x-27)+'px';el.style.top=(y+20)+'px';$('world').append(el);const puddle={x:x+19,y:y+35,until:now+10000,element:el};puddles.push(puddle);$('gameNote').textContent='Melted Trail! A sticky ice-cream puddle slows Twisteds.';}
+    updateAbilityHud();
+  }
+  function isTypingTarget(target){
+    return target instanceof HTMLElement && (target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(target.tagName));
+  }
+  window.addEventListener('keydown',e=>{
+    // Let login fields and other text inputs receive every key normally.
+    if(isTypingTarget(e.target)) return;
+    const k=e.key.toLowerCase();
+    if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+    if(k==='f'&&!e.repeat)useAbility();
+    if(k==='e'&&!e.repeat&&!extracting&&running&&!gameOver)beginExtractionAtNearby();
+    if(k===' '&&!e.repeat&&skillActive){
+      if(ovenMode)finishOvenSkillcheck();else finishSkillcheck(skillNeedlePos>=skillZoneStart&&skillNeedlePos<=skillZoneEnd);
+      return;
+    }
+    if(['1','2','3'].includes(k)&&!e.repeat)useItem(Number(k)-1);
+    keys[k]=true;
+  });
+  window.addEventListener('keyup',e=>{
+    if(isTypingTarget(e.target)) return;
+    keys[e.key.toLowerCase()]=false;
+  });
+  function overlaps(ax,ay,bx,by,sizeA=38,sizeB=38){return ax<bx+sizeB&&ax+sizeA>bx&&ay<by+sizeB&&ay+sizeA>by;}
+  // The map is a connected set of rooms, doorways, and hallways. Movement and Rotten pathfinding
+  // use the same walkable areas, so nobody can cut across the outside of the building.
+  let coverObstacles=[];
+  function walkableRects(){const w=world.clientWidth,h=world.clientHeight;const r=(x1,y1,x2,y2)=>({x1:w*x1/100,y1:h*y1/100,x2:w*x2/100,y2:h*y2/100});return [
+    r(3,5,39,40),r(61,5,97,40),r(3,60,39,95),r(61,60,97,95),
+    r(34,42,66,58),r(43,25,57,75),
+    // Door openings connecting each room to the hallway network.
+    r(34,38,44,47),r(56,38,66,47),r(34,53,44,62),r(56,53,66,62)
+  ];}
+  function isWalkablePoint(px,py){return walkableRects().some(a=>px>=a.x1&&px<=a.x2&&py>=a.y1&&py<=a.y2)&&!coverObstacles.some(o=>px>=o.x1-4&&px<=o.x2+4&&py>=o.y1-4&&py<=o.y2+4);}
+  function hasLineOfSight(ax,ay,bx,by){const distance=Math.hypot(bx-ax,by-ay),steps=Math.max(2,Math.ceil(distance/8));for(let i=1;i<steps;i++){const t=i/steps;if(!isWalkablePoint(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}return true;}
+  function generateCoverObstacles(){const holder=$('coverObstacles');holder.innerHTML='';coverObstacles=[];machines.forEach(m=>{if(Math.random()>.42)return;const choices=[[-50,-2],[50,-2],[-2,-50],[-2,50]].sort(()=>Math.random()-.5);for(const [ox,oy] of choices){const left=m.x+27+ox-21,top=m.y+27+oy-21,cx=left+21,cy=top+21;if(!isWalkablePoint(cx,cy))continue;if(Math.hypot(cx-(m.x+27),cy-(m.y+27))<55)continue;const rect={x1:left,y1:top,x2:left+42,y2:top+42};if(coverObstacles.some(o=>Math.hypot((o.x1+o.x2)/2-cx,(o.y1+o.y2)/2-cy)<48))continue;coverObstacles.push(rect);const el=document.createElement('div');el.className='coverObstacle';el.style.left=left+'px';el.style.top=top+'px';el.title='Cover';holder.append(el);break;}});}
+  function randomWalkablePoint(){const w=world.clientWidth,h=world.clientHeight;for(let i=0;i<500;i++){const px=20+Math.random()*(w-40),py=20+Math.random()*(h-40);if(isWalkablePoint(px,py))return{x:px,y:py};}return{x:w*.5,y:h*.5};}
+  function randomDistantWalkablePoint(fromX,fromY,minDistance=260){const w=world.clientWidth,h=world.clientHeight;let best=null,bestDistance=0;for(let i=0;i<700;i++){const p=randomWalkablePoint(),d=Math.hypot(p.x-fromX,p.y-fromY);if(d>bestDistance){best=p;bestDistance=d;}if(d>=minDistance)return p;}return best||randomWalkablePoint();}
+  function moveOnMap(obj,dx,dy){const distance=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(distance/4)),sx=dx/steps,sy=dy/steps;for(let i=0;i<steps;i++){const nx=obj.x+sx,ny=obj.y+sy;if(isWalkablePoint(nx+19,ny+19)){obj.x=nx;obj.y=ny;}else{let moved=false;if(isWalkablePoint(nx+19,obj.y+19)){obj.x=nx;moved=true;}if(isWalkablePoint(obj.x+19,ny+19)){obj.y=ny;moved=true;}if(!moved)break;}}}
+  function nearestPathCell(px,py,cell,wCount,hCount){let best=null,bestD=Infinity;for(let gy=0;gy<hCount;gy++)for(let gx=0;gx<wCount;gx++){const cx=gx*cell+cell/2,cy=gy*cell+cell/2;if(!isWalkablePoint(cx,cy))continue;const d=(cx-px)**2+(cy-py)**2;if(d<bestD){bestD=d;best={gx,gy,x:cx,y:cy};}}return best;}
+  function findMapPath(startX,startY,endX,endY){const cell=26,wCount=Math.ceil(world.clientWidth/cell),hCount=Math.ceil(world.clientHeight/cell);const start=nearestPathCell(startX,startY,cell,wCount,hCount),goal=nearestPathCell(endX,endY,cell,wCount,hCount);if(!start||!goal)return[];const key=(gx,gy)=>gy*wCount+gx,queue=[start],came=new Map([[key(start.gx,start.gy),null]]),dirs=[[1,0],[-1,0],[0,1],[0,-1]];let found=false;for(let qi=0;qi<queue.length;qi++){const cur=queue[qi],ck=key(cur.gx,cur.gy);if(cur.gx===goal.gx&&cur.gy===goal.gy){found=true;break;}for(const [dx,dy] of dirs){const gx=cur.gx+dx,gy=cur.gy+dy;if(gx<0||gy<0||gx>=wCount||gy>=hCount)continue;const k=key(gx,gy);if(came.has(k))continue;const cx=gx*cell+cell/2,cy=gy*cell+cell/2;if(!isWalkablePoint(cx,cy))continue;came.set(k,ck);queue.push({gx,gy,x:cx,y:cy});}}if(!found)return[{x:goal.x,y:goal.y}];const path=[];let k=key(goal.gx,goal.gy);while(k!==null){const gx=k%wCount,gy=Math.floor(k/wCount);path.push({x:gx*cell+cell/2,y:gy*cell+cell/2});k=came.get(k);}path.reverse();return path;}
+  function spawnPickup(){const p=randomWalkablePoint();pickupX=p.x-19;pickupY=p.y-19;}
+  const itemTypes={
+    extraction:{name:'Extraction Candy',icon:'🍬',color:'#f5b5dc',desc:'Faster machine repairs'},
+    stamina:{name:'Stamina Candy',icon:'🍭',color:'#f4d36c',desc:'Refills stamina'},
+    speed:{name:'Speed Candy',icon:'⚡',color:'#f6c36c',desc:'Walk faster temporarily; does not increase sprint speed'},
+    stealth:{name:'Stealth Candy',icon:'👻',color:'#b9b2e8',desc:'Rottens lose track of you'},
+    skill:{name:'Skillcheck Candy',icon:'🎯',color:'#9bd7ce',desc:'Skillchecks appear more often'},
+    bandaid:{name:'Bandaid',icon:'🩹',color:'#f4aaaa',desc:'Heals 1 heart',rarity:'Common'},
+    medkit:{name:'Medkit',icon:'🧰',color:'#e8eeee',desc:'Heals 2 hearts',rarity:'Very rare'}
+  };
+  function renderInventory(){
+    document.querySelectorAll('.inventorySlot').forEach((slot,i)=>{const item=inventory[i];slot.innerHTML=item?`<strong>${itemTypes[item].icon}</strong><span>${i+1} · ${itemTypes[item].name.replace(' Candy','')}</span>`:`<strong>＋</strong><span>${i+1} · Empty</span>`;slot.title=item?`${itemTypes[item].name}: ${itemTypes[item].desc}. Click or press ${i+1} to use.`:`Empty slot ${i+1}`;});
+  }
+  function spawnFloorItems(){
+    const holder=$('floorItems');holder.innerHTML='';floorItems=[];
+    const count=5;
+    for(let i=0;i<count;i++){
+      // Medkits are intentionally much rarer than bandaids.
+      const roll=Math.random();let type;
+      if(roll<.025)type='medkit';else if(roll<.19)type='bandaid';else{const common=['extraction','stamina','speed','stealth','skill'];type=common[Math.floor(Math.random()*common.length)];}
+      const p=randomWalkablePoint();const item={id:++itemId,type,x:p.x-19,y:p.y-19};
+      const el=document.createElement('div');el.className='floorItem';el.textContent=itemTypes[type].icon;el.style.background=itemTypes[type].color;el.style.left=item.x+'px';el.style.top=item.y+'px';el.title=itemTypes[type].name+' — '+itemTypes[type].desc;holder.append(el);item.element=el;floorItems.push(item);
+    }
+  }
+  function collectFloorItem(item){const slot=inventory.findIndex(v=>v===null);if(slot<0){$('gameNote').textContent='Inventory full! Use an item before picking up another.';return;}inventory[slot]=item.type;floorHadPickup=true;item.element.remove();floorItems=floorItems.filter(v=>v!==item);renderInventory();$('gameNote').textContent=`Picked up ${itemTypes[item.type].name}!`;saveGame(); }
+  function useItem(slot){const type=inventory[slot];if(!type)return;const now=performance.now();
+    if(type==='bandaid'||type==='medkit'){const heal=(type==='bandaid'?1:2)*(equippedTrinkets.includes('Strawberry Popcicle')?2:1);if(hearts>=3){$('gameNote').textContent='Your hearts are already full!';return;}hearts=Math.min(3,hearts+heal);playSound(type==='medkit'?'medkitAudio':'bandaidAudio');}
+    if(type==='stamina'){stamina=playerType==='Takara'?90:playerType==='Twisty'?120:150;if(equippedTrinkets.includes('Strawberry Popcicle'))boosts.stamina=now+12000;}
+    if(type==='extraction')boosts.extract=now+25000*(equippedTrinkets.includes('Strawberry Popcicle')?2:1);
+    if(type==='speed')boosts.speed=now+12000*(equippedTrinkets.includes('Strawberry Popcicle')?2:1);
+    if(type==='stealth'){boosts.stealth=now+12000*(equippedTrinkets.includes('Strawberry Popcicle')?2:1);}
+    if(type==='skill')boosts.skill=now+30000*(equippedTrinkets.includes('Strawberry Popcicle')?2:1);
+    inventory[slot]=null;renderInventory();updateStats();$('gameNote').textContent=`Used ${itemTypes[type].name}!`+(equippedTrinkets.includes('Strawberry Popcicle')?' Strawberry Popcicle doubled the item effect!':'');
+  }
+  document.querySelectorAll('.inventorySlot').forEach((slot,i)=>slot.addEventListener('click',()=>useItem(i)));
+  function applyRottenLook(unit){const palette={Cherry:['#a85e65','#754047'],Neo:['#b98fa4','#8e6c7d'],Pancake:['#a88a69','#80664d'],Choco:['#74664f','#514735'],Monarch:['#71869a','#506273'],Nexxil:['#858789','#626467'],Snicker:['#725b4d','#4e3d34'],Antster:['#777b80','#55595e'],MDpie:['#3b281f','#687f89'],Snowy:['#789eae','#587f92'],Poppy:['#a6bdc9','#aa879e'],Firix:['#75665c','#8a5941'],Honey:['#9d8950','#a66e37'],Takara:['#87565a','#63383d'],Citrix:['#a4b96a','#788b48'],Astrix:['#858c4c','#4b3e60'],Twisty:['#b7b18a','#b67f7a']};const colors=palette[unit.type]||['#77717b','#514c55'];unit.el.style.background=colors[0];unit.el.style.borderColor=colors[1];unit.el.style.filter='saturate(.72)';}
+  function spawnRottens(){
+    const holder=$('extraRottens');holder.innerHTML='';rottenUnits=[];
+    // Pick from a shuffled roster so a floor can never contain duplicate Rotten types.
+    const names=['Neo','Pancake','Cherry','Choco','Monarch','Nexxil','Snicker','MDpie','Snowy','Poppy','Firix','Honey','Takara','Citrix','Astrix','Twisty'];
+    const count=Math.min(1+Math.ceil(floor/5),names.length);
+    const available=names.slice().sort(()=>Math.random()-.5);
+    const selected=[];
+    if(noPickupFloorStreak>=5)selected.push('Antster');
+    while(selected.length<count&&available.length)selected.push(available.shift());
+    selected.forEach((type,i)=>{const el=i===0?rotten:document.createElement('div');if(i>0){el.className='rottenUnit';holder.append(el);}else{el.style.display='block';el.style.visibility='visible';}const spawn=randomDistantWalkablePoint(x+19,y+19,360);const unit={el,x:spawn.x-19,y:spawn.y-19,targetX:spawn.x,targetY:spawn.y,type,wasChasing:false,researchEarned:false,nextRoamAt:0,vx:0,vy:0,spin:Math.random()*360,path:[],pathIndex:0,nextPathAt:0,pathGoalX:0,pathGoalY:0};const radiusEl=document.createElement('div');radiusEl.className='rottenRadius';radiusEl.style.display='none';world.append(radiusEl);unit.radiusEl=radiusEl;rottenUnits.push(unit);el.title='Rotten '+unit.type;applyRottenLook(unit);});
+    rottenType=rottenUnits[0]?.type||'Neo';rottenX=rottenUnits[0]?.x||440;rottenY=rottenUnits[0]?.y||220;
+    $('researchToast').style.display='block';$('researchToast').textContent=`Floor ${floor}: ${count} Rottens roaming`;researchToastUntil=performance.now()+2600;
+  }
+  function machineCountForFloor(){return 4+Math.floor(floor/5);}
+  function renderMapLayout(){
+    const holder=$('mapLayout');holder.innerHTML='';
+    const add=(cls,left,top,width,height,label)=>{const el=document.createElement('div');el.className=cls;el.style.left=left+'%';el.style.top=top+'%';el.style.width=width+'%';el.style.height=height+'%';if(label){const tag=document.createElement('span');tag.className='mapSign';tag.textContent=label;tag.style.left='8px';tag.style.top='7px';el.append(tag);}holder.append(el);};
+    add('mapHall',34,42,32,16);add('mapHall vertical',43,25,14,50);
+    add('mapRoom',3,5,36,35,'ROOM A');add('mapRoom',61,5,36,35,'ROOM B');add('mapRoom',3,60,36,35,'ROOM C');add('mapRoom',61,60,36,35,'ROOM D');
+    // Door panels mark the openings from each room into the connected halls.
+    add('mapDoor',34.5,35,5,4);add('mapDoor',60.5,35,5,4);add('mapDoor',34.5,60,5,4);add('mapDoor',60.5,60,5,4);
+    add('mapDoor',41,44,3,8);add('mapDoor',56,44,3,8);
+  }
+  function newFloor(advance=true){
+    const resumeX=x,resumeY=y;
+    if(advance){if(floorHadPickup)noPickupFloorStreak=0;else noPickupFloorStreak++;floor++;floorHadPickup=false;}else if(!savedMachines){floorHadPickup=false;}bestFloor=Math.max(bestFloor,floor);if(advance||!savedMachines)floorSpotResearchEarned=false;wasChasing=false;extraction=0;extracting=false;skillActive=false;honeyStickyActive=false;snowfallActive=false;takaraRadiusActive=false;player.classList.remove('snowfallActive','firixGlow');firixBoostUntil=0;$('extractHud').style.display='none';$('skillArea').style.display='none';
+    // Spawn in the upper-left room; the old fixed pixel spawn (45,55) could land outside every room.
+    const spawnCenterX=world.clientWidth*.20,spawnCenterY=world.clientHeight*.22;x=spawnCenterX-19;y=spawnCenterY-19;
+    if(!advance&&savedMachines){x=resumeX;y=resumeY;}
+    rottenX=Math.max(200,world.clientWidth*.55);rottenY=Math.max(100,world.clientHeight*.4);rottenTargetX=rottenX;rottenTargetY=rottenY;nextRoamAt=0;coverObstacles=[];$('coverObstacles').innerHTML='';
+    const w=world.clientWidth,h=world.clientHeight,count=machineCountForFloor();
+    renderMapLayout();
+    // Machines are distributed through four rooms and the connecting hallways.
+    const spots=[[.13,.17],[.78,.17],[.13,.78],[.78,.78],[.45,.34],[.55,.34],[.45,.66],[.55,.66],[.22,.34],[.72,.34],[.22,.68],[.72,.68],[.50,.47],[.50,.57],[.38,.50],[.62,.50],[.15,.29],[.84,.29],[.15,.69],[.84,.69]];
+    machines=Array.from({length:count},(_,i)=>{const pos=spots[i%spots.length];return{x:Math.max(70,Math.min(w-80,w*pos[0])),y:Math.max(70,Math.min(h-100,h*pos[1])),progress:0,done:false,id:i+1,type:Math.random()<.17?'oven':'regular'};});
+    if(!advance&&savedMachines){savedMachines.slice(0,count).forEach((saved,i)=>{if(machines[i])Object.assign(machines[i],saved,{id:i+1});});savedMachines=null;}
+    generateCoverObstacles();
+    if(!isWalkablePoint(x+19,y+19)){const safe=randomWalkablePoint();x=safe.x-19;y=safe.y-19;}
+    spawnRottens();renderMachines();spawnPickup();spawnFloorItems();updateStats();$('gameNote').textContent=`Floor ${floor}: stay inside the rooms and hallways, then finish all ${count} machines to unlock the next floor.`;
+  }
+  function renderMachines(){
+    const holder=$('machines');holder.innerHTML='';
+    machines.forEach(m=>{const el=document.createElement('div');el.className='machine'+(m.type==='oven'?' ovenMachine':'')+(m.done?' done':'');el.style.left=m.x+'px';el.style.top=m.y+'px';el.textContent=m.done?'✓':m.type==='oven'?'♨':'⚙';
+      const label=document.createElement('span');label.className='machineLabel';label.textContent=m.done?'Complete':m.type==='oven'?`Oven ${m.id}`:`Machine ${m.id}`;el.append(label);holder.append(el);m.element=el;});
+  }
+  let skillZoneStart=42,skillZoneEnd=58;
+  function startSkillcheck(){ovenMode=false;skillActive=true;document.querySelector('.skillTrack').style.display='block';$('skillBtn').textContent='HIT SKILLCHECK';$('leaveMachineBtn').style.display='none';$('skillArea').style.display='block';$('skillText').textContent='Press HIT SKILLCHECK when the marker is in the green zone!';const zone=document.querySelector('.skillZone');let width=equippedTrinkets.includes('Precious Prism')?26:(playerType==='Honey'&&honeyStickyActive?26:playerType==='Honey'?20:playerType==='Antster'?36:playerType==='Citrix'?7:playerType==='Astrix'?25:playerType==='MDpie'?25:playerType==='Cherry'?(performance.now()<boosts.skill?15:5):playerType==='Snowy'?9:playerType==='Firix'?5:16);if(equippedTrinkets.includes('Midnight Toxin'))width=Math.max(3,width*1.05-3.5);skillZoneStart=50-width/2;skillZoneEnd=50+width/2;zone.style.left=skillZoneStart+'%';zone.style.width=width+'%';skillNeedlePos=0;skillDirection=1;}
+  function finishSkillcheck(hit){
+    ovenMode=false;skillActive=false;$('skillArea').style.display='none';if(extracting)$('leaveMachineBtn').style.display='inline-block';
+    if(hit){extraction=Math.min(100,extraction+13);$('skillText').textContent='Great timing! Machine progress boosted.';}
+    else{
+      extraction=Math.max(0,extraction-7);
+      $('skillText').textContent='Missed! The Rottens heard that machine!';
+      if(activeMachine){
+        rottenAlertX=activeMachine.x+27;rottenAlertY=activeMachine.y+27;
+        rottenAlertUntil=performance.now()+9000;
+        $('gameNote').textContent=`Failed skillcheck! The Rottens are heading to Machine ${activeMachine.id}!`;
+      }
+    }
+    nextSkillAt=performance.now()+(performance.now()<boosts.skill?(equippedTrinkets.includes('Strawberry Popcicle')?900:1800):playerType==='Honey'&&honeyStickyActive?3000:5000);
+  }
+  function finishOvenSkillcheck(){
+    if(!skillActive||!ovenMode||!activeMachine)return;
+    const elapsed=(performance.now()-ovenStartedAt)/1000;
+    const success=Math.abs(elapsed-ovenTargetSeconds)<=.34;
+    const machine=activeMachine;ovenMode=false;skillActive=false;extracting=false;activeMachine=null;stopExtractionAudio();$('extractHud').style.display='none';$('skillArea').style.display='none';$('leaveMachineBtn').style.display='none';document.querySelector('.skillTrack').style.display='block';$('skillBtn').textContent='HIT SKILLCHECK';
+    if(success){$('gameNote').textContent=`Perfect oven timing! +10 cupcakes.`;completeMachine(machine);}
+    else{$('gameNote').textContent=`Oven timing missed! You stopped at ${elapsed.toFixed(1)}s. Try the oven again.`;updateStats();}
+  }
+  $('skillBtn').onclick=()=>{if(!skillActive)return;if(ovenMode)finishOvenSkillcheck();else finishSkillcheck(skillNeedlePos>=skillZoneStart&&skillNeedlePos<=skillZoneEnd);};
+  function beginExtractionAtNearby(){
+    if(extracting||!running||gameOver)return;
+    const nearby=machines.find(m=>!m.done&&Math.hypot((x+19)-(m.x+27),(y+19)-(m.y+27))<76);
+    if(!nearby){$('gameNote').textContent='Move close to a machine, then press E to start repairing it.';return;}
+    extracting=true;activeMachine=nearby;extraction=nearby.progress;honeyStickyActive=playerType==='Honey'&&Math.random()<0.9;
+    if(nearby.type==='oven'){
+      ovenMode=true;skillActive=true;ovenStartedAt=performance.now();ovenTargetSeconds=2.5+Math.random()*3.0;$('extractFill').style.width='0%';$('extractHud').style.display='block';$('skillArea').style.display='block';$('leaveMachineBtn').style.display='none';document.querySelector('.skillTrack').style.display='none';$('skillBtn').textContent='STOP TIMER';$('extractLabel').textContent=`Oven Machine ${nearby.id}`;$('skillText').textContent=`The oven says: STOP at ${ovenTargetSeconds.toFixed(1)} seconds. Press STOP TIMER as close as possible!`;$('gameNote').textContent='Oven Machine: watch the timer and stop at the exact time it tells you.';return;
+    }
+    ovenMode=false;nextSkillAt=performance.now()+3200;if(playerType==='Honey')$('gameNote').textContent=honeyStickyActive?'Sticky Wheel! Honey slows extraction, but skillchecks are bigger and appear more often.':'No honey stuck this time! Normal extraction speed.';
+    $('extractHud').style.display='block';$('leaveMachineBtn').style.display='inline-block';$('extractLabel').textContent=`Repairing Machine ${nearby.id}...`;
+    $('skillText').textContent='You are locked in while repairing. A Rotten hit will release you. Press E near a machine to start.';
+    startExtractionAudio();
+  }
+  function leaveMachine(){
+    if(!extracting||skillActive||!activeMachine)return;
+    activeMachine.progress=extraction;
+    extracting=false;skillActive=false;ovenMode=false;activeMachine=null;honeyStickyActive=false;snowfallActive=false;takaraRadiusActive=false;player.classList.remove('snowfallActive','firixGlow');firixBoostUntil=0;stopExtractionAudio();
+    $('extractHud').style.display='none';$('skillArea').style.display='none';$('leaveMachineBtn').style.display='none';
+    $('gameNote').textContent='You got off the machine. Press E nearby when you are ready to continue.';
+    saveGame();
+  }
+  $('leaveMachineBtn').onclick=leaveMachine;
+  function completeMachine(machine){
+    playSound('machineAudio');machine.done=true;machine.progress=100;activeMachine=null;honeyStickyActive=false;const payout=machine.type==='oven'?10:5;cupcakes+=payout;if(playerType==='Snicker'&&mastery<3)mastery++;if(playerType==='Citrix'&&citrixMastery<3){citrixMastery++;$('gameNote').textContent=`Citrix mastery quest completed! ${citrixMastery}/3`;}
+    $('gameNote').textContent=`${machine.type==='oven'?'Oven Machine':'Machine'} ${machine.id} finished! +${payout} cupcakes.`;extraction=0;extracting=false;skillActive=false;snowfallActive=false;player.classList.remove('snowfallActive');stopExtractionAudio();
+    $('extractHud').style.display='none';$('skillArea').style.display='none';$('leaveMachineBtn').style.display='none';renderMachines();updateStats();saveGame();
+    if(machines.every(m=>m.done)){$('gameNote').textContent=`All ${machines.length} machines completed! Moving to Floor ${floor+1}...`;setTimeout(()=>{if(running&&!gameOver)newFloor(true);},900);}
+  }
+  function returnToLobbyAfterDeath(){
+    // End the run cleanly and return to the lobby without losing permanent unlocks.
+    gameOver=true;running=false;runInitialized=false;elevatorCountdown=false;
+    extracting=false;extraction=0;skillActive=false;ovenMode=false;activeMachine=null;honeyStickyActive=false;snowfallActive=false;firixBoostUntil=0;player.classList.remove('snowfallActive','firixGlow');stopExtractionAudio();$('leaveMachineBtn').style.display='none';
+    $('extractHud').style.display='none';$('skillArea').style.display='none';$('leaveMachineBtn').style.display='none';
+    $('gameScreen').classList.remove('active');$('lobbyScreen').classList.add('active');
+    hearts=3;stamina=playerType==='Takara'?90:playerType==='Twisty'?120:150;inventory=[null,null,null];puddles=[];boosts={speed:0,stealth:0,extract:0,stamina:0,skill:0};
+    savedMachines=null;machines=[];floorItems=[];rottenUnits=[];coverObstacles=[];if($('coverObstacles'))$('coverObstacles').innerHTML='';
+    $('lobbyPlayerName').textContent=accountName||'Player';
+    $('lobbyFloor').textContent=floor;$('lobbyCupcakes').textContent=cupcakes;
+    $('elevatorBtn').disabled=false;$('elevatorBtn').textContent='Enter Elevator';
+    $('elevatorDoor').textContent='ELEVATOR';
+    $('elevatorStatus').textContent=`Run ended on Floor ${floor}. You're back in the lobby. Your permanent progress and cupcakes are saved.`;
+    $('gameNote').textContent='You were caught! Return to the elevator when you are ready for another run.';
+    updateStats();saveGame();
+  }
+  function takeHit(now){
+    if(now<invulnerableUntil||gameOver)return;
+    playSound('hitAudio');hearts--;invulnerableUntil=now+1300;x=45;y=55;extracting=false;extraction=0;skillActive=false;ovenMode=false;activeMachine=null;honeyStickyActive=false;snowfallActive=false;firixBoostUntil=0;player.classList.remove('snowfallActive','firixGlow');stopExtractionAudio();$('leaveMachineBtn').style.display='none';
+    $('extractHud').style.display='none';$('skillArea').style.display='none';
+    $('gameNote').textContent=hearts>0?`A Rotten hit you! ${hearts} heart${hearts===1?'':'s'} remaining.`:'You ran out of hearts!';
+    updateStats();
+    if(hearts<=0){
+      gameOver=true;keys={};playSound('deathAudio');$('gameNote').textContent='You ran out of hearts! Returning to the lobby in 3 seconds...';
+      setTimeout(returnToLobbyAfterDeath,3000);return;
+    }
+    saveGame();
+  }
+  function loop(now){
+    if(!running)return;if(now>=firixBoostUntil&&player.classList.contains('firixGlow'))player.classList.remove('firixGlow');if(gameOver){placeEntities();requestAnimationFrame(loop);return;}const dt=Math.min(2,(now-(lastFrame||now))/16.67);lastFrame=now;const w=world.clientWidth,h=world.clientHeight;
+    let speed=playerType==='Antster'?4.25:playerType==='Nexxil'?3.5:playerType==='Cherry'?3.35:playerType==='MDpie'?2.8:playerType==='Citrix'?4.0:playerType==='Astrix'?1.8:playerType==='Twisty'?3.35:playerType==='Snowy'?2.45:playerType==='Firix'?3.35:playerType==='Honey'?3.35:playerType==='Takara'?4.1:playerType==='Snicker'?2.30:playerType==='Pancake'?3.25:playerType==='Neo'?2.75:2.8;if(equippedTrinkets.includes('Frying Pan'))speed*=1.10;
+    // Shift is sprint; without it the player walks. At empty stamina,
+    // keep the player at a slow walking pace and block sprint until stamina returns.
+    const sprinting=!!keys.shift&&stamina>0;
+    if(sprinting){
+      speed*=1.65;
+      stamina=Math.max(0,stamina-(playerType==='Antster'?.10:playerType==='Citrix'?.20:.28)*dt);
+      if(stamina===0) speed=Math.min(speed,1.25);
+    }else{
+      speed*=0.58;
+      if(now<boosts.speed)speed*=equippedTrinkets.includes('Strawberry Popcicle')?1.90:1.45; // Twisty's trinket doubles the walking-speed boost, not sprint speed.
+      stamina=Math.min(playerType==='Takara'?90:playerType==='Twisty'?120:150,stamina+(playerType==='Antster'?.65:playerType==='Citrix'?.35:playerType==='Twisty'?.22:.30)*(now<boosts.stamina?2:1)*dt);
+    }
+    if(stamina<=0){speed=Math.min(speed,1.25);}
+    if(playerType==='Poppy')speed*=1+(poppySpeedBoost*.75);
+    
+    let ix=extracting?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iy=extracting?0:(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);const il=Math.hypot(ix,iy)||1;ix/=il;iy/=il;
+    if(!extracting){if(playerType==='Pancake'){playerVX=(playerVX+ix*speed*.15*dt)*Math.pow(.85,dt);playerVY=(playerVY+iy*speed*.15*dt)*Math.pow(.85,dt);const beforeX=x,beforeY=y;moveOnMap({get x(){return x;},set x(v){x=v;},get y(){return y;},set y(v){y=v;}},playerVX*dt,playerVY*dt);if(x===beforeX&&y===beforeY){playerVX=0;playerVY=0;}}else{moveOnMap({get x(){return x;},set x(v){x=v;},get y(){return y;},set y(v){y=v;}},ix*speed*dt,iy*speed*dt);playerVX=0;playerVY=0;}}else{playerVX=0;playerVY=0;}
+    let anyChasing=false;
+    rottenUnits.forEach((r,i)=>{
+      const dx=x-r.x,dy=y-r.y,dist=Math.hypot(dx,dy)||1;
+      const detectionRange=playerType==='Antster'?55:playerType==='Snowy'?82:playerType==='Twisty'?82:playerType==='Astrix'?220:playerType==='Firix'?(now<firixBoostUntil?295:265):playerType==='Takara'?275:(equippedTrinkets.includes('Veil Pin')?195:245);const hiddenBySnow=playerType==='Snowy'&&snowfallActive;const visibleToRotten=hasLineOfSight(r.x+19,r.y+19,x+19,y+19);const chasing=!hiddenBySnow&&visibleToRotten&&dist<detectionRange&&now>rottenDistractedUntil&&now>boosts.stealth;
+      if(chasing){anyChasing=true;if(!r.researchEarned){addRottenResearch(r.type,5);r.researchEarned=true;$('researchToast').style.display='block';$('researchToast').textContent=`Spotted by Rotten ${r.type}: +5% research`;researchToastUntil=now+2600;}}
+      const inPuddle=puddles.some(q=>Math.hypot((r.x+19)-q.x,(r.y+19)-q.y)<65);
+      let goalX,goalY,goalKind='roam';
+      if(activeDecoy&&now<activeDecoy.until&&r.decoyTarget){goalX=activeDecoy.x+19;goalY=activeDecoy.y+19;goalKind='decoy';}
+      else if(now<rottenAlertUntil&&now>boosts.stealth){goalX=rottenAlertX;goalY=rottenAlertY;goalKind='alert';}
+      else if(chasing&&now>rottenDistractedUntil){goalX=x+19;goalY=y+19;goalKind='chase';}
+      else{if(now>r.nextRoamAt||!r.targetX||!r.targetY){const roam=randomDistantWalkablePoint(r.x+19,r.y+19,260);r.targetX=roam.x;r.targetY=roam.y;r.nextRoamAt=now+4200+Math.random()*2800;}goalX=r.targetX;goalY=r.targetY;}
+      if(goalKind==='decoy'&&activeDecoy&&Math.hypot((r.x+19)-goalX,(r.y+19)-goalY)<34){activeDecoy.el.remove();activeDecoy=null;rottenUnits.forEach(u=>u.decoyTarget=false);$('gameNote').textContent='The Rotten found the decoy! It dissolved.';}
+      if(now>=r.nextPathAt||Math.hypot(goalX-r.pathGoalX,goalY-r.pathGoalY)>38||!r.path.length){r.path=findMapPath(r.x+19,r.y+19,goalX,goalY);r.pathIndex=Math.min(1,Math.max(0,r.path.length-1));r.pathGoalX=goalX;r.pathGoalY=goalY;r.nextPathAt=now+650;}
+      let waypoint=r.path[Math.min(r.pathIndex,r.path.length-1)]||{x:goalX,y:goalY};let wx=waypoint.x-(r.x+19),wy=waypoint.y-(r.y+19),wl=Math.hypot(wx,wy)||1;if(wl<20&&r.pathIndex<r.path.length-1){r.pathIndex++;waypoint=r.path[r.pathIndex];wx=waypoint.x-(r.x+19);wy=waypoint.y-(r.y+19);wl=Math.hypot(wx,wy)||1;}
+      const rottenSpeed=(goalKind==='chase'||goalKind==='alert'?2.55+Math.min(.55,(floor-1)*.035):.72)*(inPuddle?.48:1);
+      if(r.type==='Twisty'){
+        const accel=goalKind==='chase'||goalKind==='alert'?.095:.055;r.vx+=wx/wl*accel*dt;r.vy+=wy/wl*accel*dt;const drag=Math.pow(goalKind==='chase'||goalKind==='alert'?.985:.992,dt);r.vx*=drag;r.vy*=drag;const maxSlide=goalKind==='chase'||goalKind==='alert'?4.3:3.0,vl=Math.hypot(r.vx,r.vy)||1;if(vl>maxSlide){r.vx=r.vx/vl*maxSlide;r.vy=r.vy/vl*maxSlide;}const bx=r.x,by=r.y;moveOnMap(r,r.vx*dt,r.vy*dt);if(r.x===bx&&r.y===by){r.vx=0;r.vy=0;}r.spin=(r.spin||0)+Math.hypot(r.vx,r.vy)*dt*5;r.el.style.transform=`rotate(${r.spin}deg)`;
+      }else{moveOnMap(r,wx/wl*rottenSpeed*dt,wy/wl*rottenSpeed*dt);r.el.style.transform='none';}
+      if(r.radiusEl){r.radiusEl.style.left=(r.x+19-275)+'px';r.radiusEl.style.top=(r.y+19-275)+'px';r.radiusEl.style.display=(playerType==='Takara'&&extracting&&takaraRadiusActive)?'block':'none';}r.el.style.left=r.x+'px';r.el.style.top=r.y+'px';r.el.title='Rotten '+r.type;r.wasChasing=chasing;
+    });
+    wasChasing=anyChasing;if(playerType==='Poppy'){poppySpeedBoost=anyChasing?Math.min(1,poppySpeedBoost+0.035*dt):Math.max(0,poppySpeedBoost-0.012*dt);}
+    if(rottenUnits[0]){rottenX=rottenUnits[0].x;rottenY=rottenUnits[0].y;rottenType=rottenUnits[0].type;}
+    if(overlaps(x,y,pickupX,pickupY,38,20)){cupcakes++;floorHadPickup=true;const researchTarget=rottenUnits.length?rottenUnits[Math.floor(Math.random()*rottenUnits.length)].type:rottenType;addRottenResearch(researchTarget,1);spawnPickup();$('gameNote').textContent=`You collected 1 cupcake! +1% Rotten ${researchTarget} research.`;updateStats();saveGame();}
+    for(const item of [...floorItems])if(overlaps(x,y,item.x,item.y,38,28))collectFloorItem(item);
+    if(!snowfallActive&&now>=invulnerableUntil&&rottenUnits.some(r=>overlaps(x,y,r.x,r.y)))takeHit(now);
+    if(!extracting){
+      const nearby=machines.find(m=>!m.done&&Math.hypot((x+19)-(m.x+27),(y+19)-(m.y+27))<76);
+      if(nearby)$('gameNote').textContent=`Near Machine ${nearby.id}. Press E to begin repairing.`;
+    }else if(activeMachine&&!activeMachine.done){
+      if(ovenMode){const elapsed=(now-ovenStartedAt)/1000;$('extractFill').style.width=(Math.min(1,elapsed/ovenTargetSeconds)*100)+'%';$('skillText').textContent=`Timer: ${elapsed.toFixed(1)}s  |  STOP at ${ovenTargetSeconds.toFixed(1)}s`;}
+      else{
+        if(!skillActive){const trinketBoost=equippedTrinkets.includes('Chocolate Bar')?1.18:1;extraction=Math.min(100,extraction+(playerType==='Antster'?.34:playerType==='MDpie'?.30:playerType==='Citrix'?.16:playerType==='Astrix'?.34:playerType==='Snowy'?.18:playerType==='Snicker'?.24:playerType==='Cherry'?.21:playerType==='Firix'?.34:playerType==='Honey'?.12:playerType==='Takara'?.20:.12)*(honeyStickyActive?.75:1)*(now<boosts.extract?(equippedTrinkets.includes('Strawberry Popcicle')?4:2):1)*(now<firixBoostUntil?1.5:1)*trinketBoost*dt);}
+        if(!skillActive&&now>=nextSkillAt)startSkillcheck();
+        if(skillActive){skillNeedlePos+=skillDirection*1.25*dt;if(skillNeedlePos>=100){skillNeedlePos=100;skillDirection=-1;}if(skillNeedlePos<=0){skillNeedlePos=0;skillDirection=1;}$('skillNeedle').style.left=skillNeedlePos+'%';}
+        $('extractFill').style.width=extraction+'%';activeMachine.progress=extraction;if(extraction>=100&&!skillActive)completeMachine(activeMachine);
+      }
+    }
+    $('staminaFill').style.width=(stamina/(playerType==='Takara'?.9:1.5))+'%';$('rottenResearchHud').textContent=`Rotten ${rottenType}: ${Math.floor(rottenResearch[rottenType]||0)}% / 100%`; if(now>researchToastUntil)$('researchToast').style.display='none';if(Math.floor(now/1000)!==Math.floor((now-dt*16.67)/1000))updateStats();updateAbilityHud();placeEntities();requestAnimationFrame(loop);
+  }
+  window.addEventListener('beforeunload',saveGame);setInterval(()=>{if(running)saveGame();},2000);
+  window.addEventListener('resize',()=>{placeEntities();if(running){renderMapLayout();renderMachines();}});
+})();
+</script>
+</body>
+</html>
